@@ -1,0 +1,7 @@
+# Build output: the objects build/check-compile.sh writes, and any library
+# or program built from the sources.
+build/out/
+*.o
+*.a
+*.so
+*.exe

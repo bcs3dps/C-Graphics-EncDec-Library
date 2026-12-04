@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GraphicsEncDecLib — API Reference</title>
+<style>
+
+body { font-family: Arial, sans-serif; font-size: 11pt; margin: 1in;
+       line-height: 1.4; max-width: 7.5in; color: #1a1a1a; }
+h1 { font-size: 18pt; color: #1a1a1a; border-bottom: 2px solid #333;
+     padding-bottom: 4pt; margin-top: 24pt; }
+h1:first-child { margin-top: 0; }
+h2 { font-size: 14pt; color: #1a1a1a; margin-top: 22pt;
+     border-bottom: 1px solid #999; padding-bottom: 2pt; }
+h3 { font-size: 12pt; color: #333; margin-top: 16pt; }
+h4 { font-size: 11pt; color: #333; margin-top: 12pt; margin-bottom: 4pt; }
+p  { margin: 6pt 0; }
+pre { background-color: #f0f0f0; border: 1px solid #ccc; padding: 8pt;
+      font-family: Consolas, monospace; font-size: 9.5pt; white-space: pre;
+      overflow-x: auto; line-height: 1.25; }
+code { font-family: Consolas, monospace; font-size: 10pt;
+       background-color: #f0f0f0; padding: 1pt 3pt; border-radius: 2px; }
+pre code { background-color: transparent; padding: 0; font-size: 9.5pt; }
+p.note, div.note { background-color: #fff3cd; border-left: 4px solid #ffc107;
+                   padding: 6pt 10pt; margin: 8pt 0; }
+p.important, div.important { background-color: #f8d7da;
+                             border-left: 4px solid #dc3545;
+                             padding: 6pt 10pt; margin: 8pt 0; }
+p.summary, div.summary { background-color: #d1ecf1;
+                         border-left: 4px solid #0c5460;
+                         padding: 6pt 10pt; margin: 8pt 0; }
+ul, ol { margin-top: 4pt; margin-bottom: 8pt; }
+li { margin-bottom: 4pt; }
+li > ul, li > ol { margin-top: 4pt; margin-bottom: 4pt; }
+/* Indented outline body. Use in markdown as:
+   <div class="indent" markdown="1"> ...markdown incl. code fences... </div>
+   (the md_in_html extension processes markdown inside the div). */
+div.indent { margin: 4pt 0 8pt 2em; }
+div.indent > :first-child { margin-top: 0; }
+div.indent > :last-child  { margin-bottom: 0; }
+table { border-collapse: collapse; margin: 10pt 0; width: 100%; }
+td, th { border: 1px solid #999; padding: 4pt 8pt; font-size: 10pt;
+         vertical-align: top; }
+th { background-color: #e0e0e0; text-align: left; }
+tr:nth-child(even) td { background-color: #f7f7f7; }
+a  { color: #1e3a8a; text-decoration: none; }
+a:hover { text-decoration: underline; }
+hr { border: none; border-top: 1px solid #999; margin: 16pt 0; }
+strong { color: #1a1a1a; }
+img { max-width: 100%; height: auto; }
+
+.doc-meta { color: #555; font-size: 10pt; margin-top: -6pt;
+            margin-bottom: 12pt; }
+.toc { background-color: #f7f7f7; border: 1px solid #ccc;
+       padding: 10pt 14pt; margin: 16pt 0 24pt; font-size: 10.5pt; }
+.toc h2 { font-size: 12pt; margin-top: 0; margin-bottom: 6pt; border: none;
+          color: #333; }
+.toc ul { margin: 0; padding-left: 20pt; }
+.toc li { margin-bottom: 2pt; }
+.toc a { color: #1e3a8a; }
+
+@media print {
+  body { margin: 0.75in; }
+  pre, table, div.note, div.important { page-break-inside: avoid; }
+  h1, h2, h3 { page-break-after: avoid; }
+}
+
+</style>
+</head>
+<body>
+<h1>GraphicsEncDecLib — API Reference</h1>
+<div class="toc">
+<h2>Contents</h2>
+<ul>
+  <li><a href="#1-what-it-does">1. What it does</a></li>
+  <li><a href="#2-requirements-and-portability">2. Requirements and portability</a></li>
+  <li><a href="#3-consuming-the-library">3. Consuming the library</a></li>
+  <li><a href="#4-conventions-you-need-before-reading-anything-else">4. Conventions you need before reading anything else</a></li>
+  <li><a href="#5-imgclsbuffer--the-pixel-type">5. <code>IMG_clsBuffer</code> — the pixel type</a></li>
+  <li><a href="#6-frmclsframeset--animation">6. <code>FRM_clsFrameSet</code> — animation</a></li>
+  <li><a href="#7-decoding">7. Decoding</a></li>
+  <li><a href="#8-encoding">8. Encoding</a></li>
+  <li><a href="#9-resampling">9. Resampling</a></li>
+  <li><a href="#10-core-primitives">10. Core primitives</a></li>
+  <li><a href="#11-accuracy-and-what-ldquolosslessrdquo-means-per-format">11. Accuracy and what &ldquo;lossless&rdquo; means per format</a></li>
+  <li><a href="#12-deviations-from-the-reference-sources">12. Deviations from the reference sources</a></li>
+  <li><a href="#13-public-for-testability">13. Public-for-testability</a></li>
+  <li><a href="#14-index-of-the-consumer-api">14. Index of the consumer API</a></li>
+  <li><a href="#15-worked-examples">15. Worked examples</a></li>
+  <li><a href="#16-caller-supplied-buffers">16. Caller-supplied buffers</a></li>
+</ul>
+</div>
+<p>A pure-managed C# image codec library. Five formats, both directions, plus a
+resampler. No GDI+, no <code>System.Drawing</code>, no P/Invoke, no NuGet, no native
+dependency of any kind.</p>
+<p><strong>Its C twin, <code>GraphicsEncDecLibC</code>, is documented here too</strong>: the same
+functions under the same headings, each C# signature followed by its C one,
+the rules that turn the one into the other in 4.5.</p>
+<p><strong>Licence: MIT OR GPL-2.0-or-later, at the recipient&rsquo;s choice.</strong> See <code>LICENSE</code>
+in this folder for both texts and <code>GPL-2.0.txt</code> for the GPL in full. Copyright
+(c) 2026 B. C. Services.</p>
+<hr />
+<h2 id="1-what-it-does">1. What it does</h2>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Decode</th>
+<th>Encode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PNG</strong></td>
+<td>every bit depth (1/2/4/8/16), every color type (0/2/3/4/6), <code>tRNS</code> in both forms, Adam7 interlacing</td>
+<td>the same set, including palettised and interlaced output</td>
+</tr>
+<tr>
+<td><strong>JPEG</strong></td>
+<td>baseline and <strong>progressive</strong>; grayscale, 4:4:4, 4:2:2, 4:2:0; CMYK, YCCK and raw-RGB four-component corners</td>
+<td>baseline; grayscale, 4:4:4, 4:2:2, 4:2:0</td>
+</tr>
+<tr>
+<td><strong>BMP</strong></td>
+<td>header sizes 12/40/56/108/124; 1/4/8-bit palettised and 16/24/32-bit direct; <code>BI_RGB</code>, <code>BI_BITFIELDS</code>, <code>BI_RLE8</code>, <code>BI_RLE4</code>; both row orders</td>
+<td>4/8-bit palettised (optionally RLE), 24-bit <code>BI_RGB</code>, 32-bit <code>BI_BITFIELDS</code></td>
+</tr>
+<tr>
+<td><strong>QOI</strong></td>
+<td>full specification</td>
+<td>full specification, byte-identical to the reference encoder on all eight reference images</td>
+</tr>
+<tr>
+<td><strong>GIF</strong></td>
+<td>87a and 89a, LZW, interlacing, global and local tables, transparency, and <strong>animation</strong> with all four disposal methods</td>
+<td>stills and <strong>animation</strong>, with an exact palette when the image fits one and an adaptive quantiser when it does not</td>
+</tr>
+<tr>
+<td><strong>Resample</strong></td>
+<td>—</td>
+<td>five filters, both sample depths, all four channel counts, any ratio</td>
+</tr>
+</tbody>
+</table>
+<p>There is also a <strong>format-agnostic dispatcher</strong> that sniffs by magic bytes and
+decodes whatever it finds.</p>
+<div class="note">
+<p><strong>Out of scope, deliberately:</strong> TGA, PSD, HDR and PIC. Metadata (EXIF, ICC,
+text chunks) is skipped on read and not written. There is no streaming or
+incremental decode — every entry point takes and returns a <code>byte[]</code>.</p>
+</div>
+<hr />
+<h2 id="2-requirements-and-portability">2. Requirements and portability</h2>
+<ul>
+<li><strong>C# 5.0 / .NET Framework 4.x</strong>, buildable by <code>csc.exe</code> alone. No MSBuild, no
+  <code>.csproj</code>, no package manager.</li>
+<li><strong>The library references <code>System.dll</code> and nothing else.</strong> This is enforced by
+  the build rather than asserted: the library compiles as its own assembly with
+  only that reference, so a stray <code>System.Drawing</code> call is a compile error.</li>
+<li><strong>Runs under Mono on Linux.</strong> That is the reason the library exists. It is
+  built and its full test suite is run under Mono on every change.</li>
+<li><code>/unsafe</code> is enabled in the supplied build scripts so a <code>fixed</code> pointer in an
+  inner loop needs no build change. No current code uses one.</li>
+</ul>
+<hr />
+<h2 id="3-consuming-the-library">3. Consuming the library</h2>
+<p><strong>Copy the source in.</strong> This library is distributed as C# source, not as a
+binary, and the intended use is to mirror the files into your own tree and own
+that copy. Nothing needs to be installed and nothing is loaded at run time.</p>
+<p>What you need:</p>
+<pre><code>src\Core\Adler32.cs              src\Codecs\BmpCodec.cs
+src\Core\ByteReader.cs           src\Codecs\GifCodec.cs
+src\Core\ByteWriter.cs           src\Codecs\JpegCodec.cs
+src\Core\Crc32.cs                src\Codecs\PngCodec.cs
+src\Core\ImageBuffer.cs          src\Codecs\QoiCodec.cs
+src\Core\ImageDecoderDispatch.cs
+src\Core\ImageFrameSet.cs        src\Resample\ImageResampler.cs
+src\Core\ZlibDeflate.cs
+src\Core\ZlibInflate.cs
+src\Core\ZlibStreamCodec.cs
+</code></pre>
+<p><strong>Sixteen files. They are self-contained</strong>: the only dependency any of them has
+is on the others and on <code>System.dll</code>. Each codec is one file carrying both
+directions, so a consumer needing only PNG can take <code>PngCodec.cs</code> plus <code>src\Core\</code>
+and drop the rest.</p>
+<p>Everything lives in namespace <strong><code>GraphicsEncDec</code></strong>.</p>
+<p><code>compile-lib.bat</code> (Windows, <code>csc.exe</code>) and <code>compile-lib.sh</code> (Linux, <code>mcs</code>) are
+supplied as worked examples. Each builds the library and nothing else, from the
+sixteen files above and no others. Neither globs: every source file is named
+explicitly, so a file added to the tree and not to the script is not compiled.</p>
+<hr />
+<h2 id="4-conventions-you-need-before-reading-anything-else">4. Conventions you need before reading anything else</h2>
+<h3>4.1 The failure contract</h3>
+<p><strong>Every fallible call returns <code>bool</code>, writes its result to an <code>out</code> parameter,
+and writes a human-readable explanation to <code>out string sReason</code>.</strong></p>
+<pre><code class="language-csharp">IMG_clsBuffer img;
+string       sReason;
+
+if (!PNG_clsCodec.PNG_TryDecode(arrFile, 0, arrFile.Length, out img, out sReason))
+{
+    Console.Error.WriteLine(&quot;decode failed: &quot; + sReason);
+    return;
+}
+</code></pre>
+<ul>
+<li><strong>A malformed image is data, not an error condition.</strong> Corrupt input returns
+  <code>false</code> with a reason; it never throws.</li>
+<li><strong>Exceptions are reserved for caller bugs</strong> — a null buffer, an offset outside
+  the array. Those are your fault, not the file&rsquo;s.</li>
+<li><strong>On <code>false</code>, the <code>out</code> value is undefined.</strong> Do not read it.</li>
+<li><code>sReason</code> is always non-empty on failure and is meant to be shown or logged.
+  It names the specific field, offset or constraint that failed.</li>
+</ul>
+<h3>4.2 Naming</h3>
+<p>Every public symbol is globally unique — there is no overloading anywhere in
+the library, and no two methods share a name. A search for a symbol returns its
+definition and its real uses, nothing else.</p>
+<p>Names are <code>GROUP_PascalName</code>. The group prefixes are:</p>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IMG_</code></td>
+<td><code>IMG_clsBuffer</code></td>
+</tr>
+<tr>
+<td><code>FRM_</code></td>
+<td><code>FRM_clsFrameSet</code></td>
+</tr>
+<tr>
+<td><code>IMGDEC_</code></td>
+<td>the format dispatcher</td>
+</tr>
+<tr>
+<td><code>PNG_</code>, <code>JPEG_</code>, <code>BMP_</code>, <code>QOI_</code>, <code>GIF_</code></td>
+<td>the five codecs</td>
+</tr>
+<tr>
+<td><code>RESAMP_</code></td>
+<td>the resampler</td>
+</tr>
+<tr>
+<td><code>CRC32_</code>, <code>ADLER_</code>, <code>ZLIB_</code></td>
+<td>the checksum and compression primitives</td>
+</tr>
+<tr>
+<td><code>BYTER_</code>, <code>BYTEW_</code></td>
+<td><code>BYTER_clsReader</code> and <code>BYTEW_clsWriter</code></td>
+</tr>
+<tr>
+<td><code>JPEGF_</code></td>
+<td>the fast JPEG encoder &ndash; C only (<code>JpegFast.h</code>)</td>
+</tr>
+<tr>
+<td><code>JPEGN_</code></td>
+<td>the NEON stages &ndash; C only (<code>JpegNeon.h</code>)</td>
+</tr>
+<tr>
+<td><code>DBGT_</code></td>
+<td>the timing hooks &ndash; C only (<code>src/Util/DebugTiming.h</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Variables carry Hungarian type prefixes: <code>i</code> int, <code>b</code> bool, <code>s</code> string, <code>u</code>
+unsigned, <code>f</code> float, <code>arr</code> array, <code>img</code> an <code>IMG_clsBuffer</code>, <code>opt</code> an options
+object.</p>
+<h3>4.3 Options objects and <code>null</code></h3>
+<p>Each encoder takes an options object. <strong>Passing <code>null</code> is legal and means &ldquo;use
+the defaults&rdquo;</strong>, which keeps the common call short without an overload:</p>
+<pre><code class="language-csharp">QOI_clsCodec.QOI_TryEncode(img, null, out arrOut, out sReason);
+</code></pre>
+<p>To change one field, start from the factory rather than a bare constructor —
+some fields have no valid zero:</p>
+<pre><code class="language-csharp">GIFOPT_clsEncodeOptions opt = GIF_clsCodec.GIF_DefaultEncodeOptions();
+opt.GIFOPT_iPaletteSize = 16;
+GIF_clsCodec.GIF_TryEncode(img, opt, out arrOut, out sReason);
+</code></pre>
+<div class="note">
+<p><strong>A default-constructed <code>GIFOPT_clsEncodeOptions</code> is REFUSED.</strong> <code>GIFOPT_iPaletteSize</code>
+has no &ldquo;0 means default&rdquo; sentinel — its documented range is 2 to 256 — so a
+zeroed object is rejected rather than silently read as 256. Use the factory or
+pass <code>null</code>.</p>
+</div>
+<h3>4.4 The lossless / lossy line</h3>
+<p><strong>This is the single most important behavioural rule in the library, and it is
+the same in every codec.</strong></p>
+<ul>
+<li><strong>A conversion that loses nothing is performed for you, silently.</strong> Grayscale
+  widened to RGB, an opaque alpha channel appended, 8-bit widened to 16-bit.</li>
+<li><strong>A conversion that loses something is REFUSED, with a reason.</strong> Dropping an
+  alpha channel, narrowing 16-bit to 8-bit, reducing more colors than a palette
+  can hold, rounding a value that is not exactly representable.</li>
+</ul>
+<p>The caller who wants a lossy conversion asks for it explicitly — by converting
+the buffer first with <code>IMG_TryConvertChannels</code>, or by using an option that says
+so. The encoder never decides on your behalf.</p>
+<p>The one deliberate exception is GIF&rsquo;s quantiser, and it is only reachable
+because <code>GIFOPT_iPaletteSize</code> and <code>GIFOPT_bDither</code> exist for you to ask with.</p>
+<h3>4.5 The C library — the same API in C</h3>
+<p><code>GraphicsEncDecLibC</code> is this library&rsquo;s C twin (C99, <code>src/Imaging/Core</code>,
+<code>Codecs</code> and <code>Resample</code>, one <code>.h</code> / <code>.c</code> pair for each <code>.cs</code> here): the same
+codecs, the same function names and the same argument order, each C
+function documented under the same heading as its C# twin. A C# signature
+becomes its C twin by these rules:</p>
+<ul>
+<li><strong>Answers.</strong> <code>bool</code> becomes <code>int</code>, <code>TRUE</code> or <code>FALSE</code>; an <code>out</code> value
+  becomes a pointer the function writes (<code>int *piWidthOut</code>).</li>
+<li><strong>Reasons.</strong> <code>out string sReason</code> becomes <code>char sReason[]</code>, a buffer of
+  <code>IMG_REASON_BYTES</code> (512, <code>ImagingDefs.h</code>) bytes, or <code>NULL</code> for no text.
+  There is no capacity argument.</li>
+<li><strong>No exceptions.</strong> Where the C# throws for a caller&rsquo;s bug &ndash; a null
+  argument, an extent outside its array &ndash; the C refuses it with <code>FALSE</code>
+  and a reason; running out of memory is refused the same way.</li>
+<li><strong>Arrays.</strong> An array with its length becomes ONE memory-buffer record
+  passed by value, its parameter named <code>mbuf...</code>: <code>IMG_strctBytes</code> (made by
+  <code>IMG_Bytes(p, n)</code>), <code>IMG_strctShorts</code>, <code>IMG_strctUShorts</code>,
+  <code>IMG_strctInts</code>, <code>IMG_strctFloats</code> (<code>ImageBuffer.h</code>), and GIF&rsquo;s
+  <code>GIF_strctEntries</code>. An output window is <code>mbufOut</code> with the same
+  <code>iOutOffset, iOutCapacity</code> the C# takes.</li>
+<li><strong>Records.</strong> A C# class becomes a struct (<code>IMG_strctBuffer</code>,
+  <code>PNGOPT_strctEncodeOptions</code>); a record the library may fill with memory
+  of its own has <code>..._Init</code> and <code>..._Release</code> functions, and an allocating
+  function hands back memory the caller frees or releases.</li>
+<li><strong>Small fixed tables.</strong> Where a C# argument may be null to use the
+  calling thread&rsquo;s own copy, the C refuses a null and takes the caller&rsquo;s.</li>
+</ul>
+<p><strong>Names that differ.</strong> The C&rsquo;s <code>PNG_TryEncodeInto</code> and <code>JPEG_TryEncodeInto</code>,
+which take the output window, are the C#&rsquo;s <code>PNG_TryEncodeIntoWindow</code> and
+<code>JPEG_TryEncodeIntoWindow</code>: those two C# names were already in use, so in
+C# they stay, under their old signatures, as covers over a whole array,
+with no C twin.</p>
+<p><strong>Functions in one library only.</strong> C only: the reusable zlib streams
+(<code>ZLIB_strctStream</code>, <code>ZLIB_StreamSizes</code>, <code>ZLIB_TryOpenDeflater</code>,
+<code>ZLIB_TryOpenInflater</code>, <code>ZLIB_TryDeflateWith</code>, <code>ZLIB_TryInflateWith</code>,
+<code>ZLIB_CloseStream</code>), the fast JPEG encoder (<code>JPEGF_</code>, <code>JpegFast.h</code>), the
+NEON stages (<code>JPEGN_</code>, <code>JpegNeon.h</code>), the timing hooks (<code>DBGT_</code>,
+<code>src/Util/DebugTiming.h</code>), the records&rsquo; <code>Init</code> / <code>Release</code> functions, and the NEON
+self-checks, compiled into DEBUG builds only. C# only: the managed zlib
+behind <code>ZLIB_TryDeflateInto</code> / <code>ZLIB_TryInflateInto</code> (<code>ZlibDeflate.cs</code>,
+<code>ZlibInflate.cs</code>; the C wraps the vendored zlib 1.3.1); the two covers
+above; <code>BYTEW_OverWindow</code> (a C window is a pointer and a length, so the C&rsquo;s
+<code>BYTEW_OverBuffer</code> serves); <code>GIFT_clsEncodeTables</code>, and the factories
+<code>GIFT_Create</code> and <code>JPEGTS_Create</code> (the C&rsquo;s GIF encode and JPEG decode take
+those tables as buffers, 16.11 and 16.12; its <code>JPEGTS_strctTableStore</code>
+record serves only the lower-level JPEG functions); and GIF&rsquo;s two
+string-table converters, <code>GIF_StringsFromDictionary</code> and
+<code>GIF_DictionaryFromStrings</code> (16.11). Each source file&rsquo;s head lists its own
+one-library functions.</p>
+<hr />
+<h2 id="5-imgclsbuffer--the-pixel-type">5. <code>IMG_clsBuffer</code> — the pixel type</h2>
+<p>Every decode produces one; every encode and resize consumes one.</p>
+<pre><code class="language-csharp">public sealed class IMG_clsBuffer
+{
+    public int      IMG_iWidth;           // pixels across, &gt;= 1
+    public int      IMG_iHeight;          // pixel rows, &gt;= 1
+    public int      IMG_iChannels;        // 1, 2, 3 or 4
+    public int      IMG_iBitsPerSample;   // 8 or 16
+    public byte[]   IMG_arrSamples8;      // live when 8-bit, else null
+    public ushort[] IMG_arrSamples16;     // live when 16-bit, else null
+}
+</code></pre>
+<pre><code class="language-c">typedef struct IMG_strctBuffer
+{
+    int       IMG_iWidth;             // pixels across, &gt;= 1
+    int       IMG_iHeight;            // pixel rows, &gt;= 1
+    int       IMG_iChannels;          // 1, 2, 3 or 4
+    int       IMG_iBitsPerSample;     // 8 or 16
+    uint8_t  *IMG_pSamples8;          // live when 8-bit, else NULL
+    uint16_t *IMG_pSamples16;         // live when 16-bit, else NULL
+    int       IMG_iSamples8Length;    // the 8-bit array's length, in samples
+    int       IMG_iSamples16Length;   // the 16-bit array's length, in samples
+    int       IMG_bOwnsSamples8;      // IMG_Release frees the 8-bit array
+    int       IMG_bOwnsSamples16;     // IMG_Release frees the 16-bit array
+    int       IMG_bOwnsRecord;        // IMG_Release frees the record itself
+} IMG_strctBuffer;
+</code></pre>
+<p><strong>C:</strong> a C array carries no length, so the record holds each sample array&rsquo;s
+length beside it, and three owner flags say what <code>IMG_Release</code> frees &ndash; so a
+record may lie over the caller&rsquo;s own storage (<code>IMG_Init</code>, then the pointers
+and lengths set) and be released safely.</p>
+<p><strong>Samples are interleaved, row-major, top row first, no padding between rows.</strong>
+A pixel&rsquo;s channels are adjacent. There is no stride to account for: a row is
+exactly <code>IMG_iWidth * IMG_iChannels</code> samples.</p>
+<p><strong>Exactly one sample array is non-null.</strong> That is the type&rsquo;s central invariant.
+Check <code>IMG_iBitsPerSample</code> and use the matching array; never assume 8-bit.</p>
+<h3>5.1 Channel counts</h3>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Layout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IMG_CHANNELS_GRAY</code></td>
+<td>1</td>
+<td>luminance</td>
+</tr>
+<tr>
+<td><code>IMG_CHANNELS_GRAY_ALPHA</code></td>
+<td>2</td>
+<td>luminance, alpha</td>
+</tr>
+<tr>
+<td><code>IMG_CHANNELS_RGB</code></td>
+<td>3</td>
+<td>red, green, blue</td>
+</tr>
+<tr>
+<td><code>IMG_CHANNELS_RGBA</code></td>
+<td>4</td>
+<td>red, green, blue, alpha</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Alpha is STRAIGHT, not premultiplied</strong>, everywhere in this library. A decoded
+image&rsquo;s color channels are the real color, whatever the alpha says.</p>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IMG_BITS_8</code></td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>IMG_BITS_16</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td><code>IMG_OPAQUE_8</code></td>
+<td>255</td>
+</tr>
+<tr>
+<td><code>IMG_OPAQUE_16</code></td>
+<td>65535</td>
+</tr>
+<tr>
+<td><code>IMG_MAX_DIMENSION</code></td>
+<td>16777216</td>
+</tr>
+</tbody>
+</table>
+<h3>5.2 Methods</h3>
+<pre><code class="language-csharp">bool   IMG_TryAllocate(int iWidth, int iHeight, int iChannels,
+                       int iBitsPerSample,
+                       out IMG_clsBuffer imgOut, out string sReason);
+bool   IMG_TryValidate(IMG_clsBuffer imgIn, out string sReason);
+int    IMG_SampleCount(IMG_clsBuffer imgIn);
+int    IMG_RowStride(IMG_clsBuffer imgIn);
+int    IMG_SampleIndex(IMG_clsBuffer imgIn, int iX, int iY, int iChannel);
+bool   IMG_TryConvertChannels(IMG_clsBuffer imgIn, int iNewChannels,
+                              out IMG_clsBuffer imgOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">void IMG_Init(IMG_strctBuffer *img);
+int  IMG_TryAllocate(int iWidth, int iHeight, int iChannels, int iBitsPerSample,
+                     IMG_strctBuffer **ppImgOut, char sReason[]);
+int  IMG_TryValidate(const IMG_strctBuffer *imgIn, char sReason[]);
+int  IMG_SampleCount(const IMG_strctBuffer *imgIn);
+int  IMG_RowStride(const IMG_strctBuffer *imgIn);
+int  IMG_SampleIndex(const IMG_strctBuffer *imgIn, int iX, int iY, int iChannel);
+int  IMG_TryConvertChannels(const IMG_strctBuffer *imgIn, int iNewChannels,
+                            IMG_strctBuffer **ppImgOut, char sReason[]);
+void IMG_Release(IMG_strctBuffer **ppImg);
+</code></pre>
+<p><strong>C:</strong> <code>IMG_TryAllocate</code> and <code>IMG_TryConvertChannels</code> hand back a record the
+caller releases with <code>IMG_Release</code>, which frees what the owner flags name and
+sets the caller&rsquo;s pointer to NULL; <code>IMG_Init</code> zeroes a record the caller
+holds. The buffer forms of the conversion are in 16.7.</p>
+<p><strong><code>IMG_TryAllocate</code></strong> allocates a zero-filled buffer. It refuses a dimension
+below 1 or above <code>IMG_MAX_DIMENSION</code>, a channel count outside 1 to 4, a bit
+depth other than 8 or 16, and any geometry whose total sample count would
+overflow a 32-bit int. That overflow check is the reason to use it rather than
+building the object by hand.</p>
+<p><strong><code>IMG_TryValidate</code></strong> checks a buffer you built or modified yourself: the
+dimensions, the channel count, the depth, that exactly one sample array is live,
+and that its length matches the geometry exactly.</p>
+<p><strong><code>IMG_SampleCount</code></strong> is <code>width * height * channels</code>. <strong><code>IMG_RowStride</code></strong> is
+<code>width * channels</code> — both in SAMPLES, not bytes; at 16 bits a sample is two
+bytes.</p>
+<p><strong><code>IMG_SampleIndex</code></strong> computes the index of one channel of one pixel. It does no
+bounds checking, so it is safe to use in a loop you have already bounded.</p>
+<p><strong><code>IMG_TryConvertChannels</code></strong> is the lossy-conversion escape hatch. It performs
+all twelve conversions between the four channel counts, at either depth:</p>
+<table>
+<thead>
+<tr>
+<th>From → to</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gray → gray+alpha, RGB → RGBA</td>
+<td>appends an opaque alpha channel</td>
+</tr>
+<tr>
+<td>gray → RGB / RGBA</td>
+<td>replicates luminance into all three color channels</td>
+</tr>
+<tr>
+<td>gray+alpha → RGBA</td>
+<td>replicates, alpha preserved</td>
+</tr>
+<tr>
+<td>RGB / RGBA → gray</td>
+<td>luminance-weighted, <code>(77 R + 150 G + 29 B) &gt;&gt; 8</code></td>
+</tr>
+<tr>
+<td>RGBA → RGB, gray+alpha → gray</td>
+<td><strong>drops the alpha channel</strong></td>
+</tr>
+</tbody>
+</table>
+<p>This is the one place in the library where information is discarded without
+complaint, because calling it is the caller saying so.</p>
+<hr />
+<h2 id="6-frmclsframeset--animation">6. <code>FRM_clsFrameSet</code> — animation</h2>
+<pre><code class="language-csharp">public sealed class FRM_clsFrameSet
+{
+    public IMG_clsBuffer[] FRM_arrFrames;      // fully composited frames
+    public int[]         FRM_arrDelaysMs;    // delay BEFORE showing frame i
+    public int           FRM_iLoopCount;     // FRM_LOOP_FOREVER, or a play count
+}
+
+public const int FRM_LOOP_FOREVER = 0;
+public const int FRM_MAX_FRAMES   = 20000;
+
+bool FRM_TryValidate(FRM_clsFrameSet frmIn, out string sReason);
+int  FRM_FrameCount(FRM_clsFrameSet frmIn);
+</code></pre>
+<pre><code class="language-c">typedef struct FRM_strctFrameSet
+{
+    IMG_strctBuffer **FRM_ppFrames;     // fully composited frames
+    int              *FRM_piDelaysMs;   // delay BEFORE showing frame i
+    int               FRM_iFrameCount;  // entries in FRM_ppFrames
+    int               FRM_iDelayCount;  // entries in FRM_piDelaysMs
+    int               FRM_iLoopCount;   // FRM_LOOP_FOREVER, or a play count
+    int               FRM_bOwnsImages;  // FRM_Release releases each frame
+    int               FRM_bOwnsFrames;  // FRM_Release frees the frame array
+    int               FRM_bOwnsDelays;  // FRM_Release frees the delay array
+    int               FRM_bOwnsRecord;  // FRM_Release frees the record itself
+} FRM_strctFrameSet;
+
+#define FRM_LOOP_FOREVER 0
+#define FRM_MAX_FRAMES   20000
+
+void FRM_Init(FRM_strctFrameSet *frm);
+int  FRM_TryValidate(const FRM_strctFrameSet *frmIn, char sReason[]);
+int  FRM_FrameCount(const FRM_strctFrameSet *frmIn);
+void FRM_Release(FRM_strctFrameSet **ppFrm);
+</code></pre>
+<p><strong>C:</strong> the two arrays carry their counts beside them, and the owner flags say
+what <code>FRM_Release</code> frees, as for a picture (5).</p>
+<p><strong>Frames are fully composited, not deltas.</strong> Every frame is a complete image of
+the same size, with disposal already applied and transparency resolved. You can
+display <code>FRM_arrFrames[n]</code> directly without knowing anything about the frame
+before it. <strong>Every frame owns its own pixel array</strong> — they are not views onto a
+shared canvas.</p>
+<p><strong><code>FRM_arrDelaysMs[i]</code> is the delay before frame <code>i</code> is shown</strong>, in milliseconds.
+<code>FRM_arrFrames</code> and <code>FRM_arrDelaysMs</code> always have the same length.</p>
+<p><code>FRM_TryValidate</code> requires at least one frame, matching array lengths, every
+frame the same dimensions and channel count, and a frame count within
+<code>FRM_MAX_FRAMES</code>. That cap exists because a small file can declare an enormous
+canvas and repeat a tiny frame, so the memory cost is frames times canvas and
+nothing in the file&rsquo;s own size bounds it.</p>
+<hr />
+<h2 id="7-decoding">7. Decoding</h2>
+<h3>7.1 The five decoders</h3>
+<p>All five share one shape:</p>
+<pre><code class="language-csharp">bool PNG_TryDecode (byte[] arrData, int iOffset, int iLength,
+                    out IMG_clsBuffer imgOut, out string sReason);
+bool JPEG_TryDecode(byte[] arrData, int iOffset, int iLength,
+                    out IMG_clsBuffer imgOut, out string sReason);
+bool BMP_TryDecode (byte[] arrData, int iOffset, int iLength,
+                    out IMG_clsBuffer imgOut, out string sReason);
+bool QOI_TryDecode (byte[] arrData, int iOffset, int iLength,
+                    out IMG_clsBuffer imgOut, out string sReason);
+bool GIF_TryDecode (byte[] arrData, int iOffset, int iLength,
+                    out IMG_clsBuffer imgOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">int PNG_TryDecode (IMG_strctBytes mbufData, int iOffset, int iLength,
+                   IMG_strctBuffer **ppImgOut, char sReason[]);
+int JPEG_TryDecode(IMG_strctBytes mbufData, int iOffset, int iLength,
+                   IMG_strctBuffer **ppImgOut, char sReason[]);
+int BMP_TryDecode (IMG_strctBytes mbufData, int iOffset, int iLength,
+                   IMG_strctBuffer **ppImgOut, char sReason[]);
+int QOI_TryDecode (IMG_strctBytes mbufData, int iOffset, int iLength,
+                   IMG_strctBuffer **ppImgOut, char sReason[]);
+int GIF_TryDecode (IMG_strctBytes mbufData, int iOffset, int iLength,
+                   IMG_strctBuffer **ppImgOut, char sReason[]);
+</code></pre>
+<p><strong>C:</strong> each hands back a new picture the caller releases with <code>IMG_Release</code>.</p>
+<p><code>iOffset</code> and <code>iLength</code> describe a <strong>window</strong> into <code>arrData</code>. The image need not
+start at index 0 and need not run to the end — which is the case that matters
+when a thumbnail is embedded inside a larger file.</p>
+<p><strong>The decoded buffer carries the FILE&rsquo;s channel count and depth, not a
+convenient one.</strong> A grayscale PNG decodes to one channel; a 16-bit PNG decodes to
+16-bit. Nothing is widened for you. If you want a specific shape, ask for it
+with <code>IMG_TryConvertChannels</code> afterwards — which keeps the conversion visible at
+your call site instead of hidden in five codecs.</p>
+<p><strong><code>GIF_TryDecode</code> returns frame 0</strong> of an animation, composited. For every frame,
+use <code>GIF_TryDecodeFrames</code>.</p>
+<h3>7.2 The cheap header readers</h3>
+<pre><code class="language-csharp">bool PNG_TryReadHeader (byte[] arrData, int iOffset, int iLength,
+                        out PNGH_clsHeader hdrOut,  out string sReason);
+bool JPEG_TryReadHeader(byte[] arrData, int iOffset, int iLength,
+                        out JPEGH_clsHeader hdrOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">int PNG_TryReadHeader (IMG_strctBytes mbufData, int iOffset, int iLength,
+                       PNGH_strctHeader *hdrOut, char sReason[]);
+int JPEG_TryReadHeader(IMG_strctBytes mbufData, int iOffset, int iLength,
+                       JPEGH_strctHeader **ppHdrOut, char sReason[]);
+</code></pre>
+<p><strong>C:</strong> PNG&rsquo;s header is filled into the caller&rsquo;s record; JPEG&rsquo;s, which carries
+its component records, is handed back new, for <code>JPEGH_Release</code>.</p>
+<p>These read the header and stop. <strong>Use them when you are choosing an image by
+size before committing to decoding it</strong> — picking the right thumbnail out of a
+set, or rejecting something too large before allocating for it.</p>
+<p>They are not merely fast; they are also strict. A file whose Huffman or
+quantisation tables are corrupt is refused by <code>JPEG_TryReadHeader</code> even though
+it never decodes a pixel, because reporting a size for an image that cannot be
+decoded is worse than useless to a caller deciding whether to fetch it.</p>
+<p><code>PNGH_clsHeader</code> carries width, height, bit depth, color type, interlace method, and
+the derived <code>PNGH_iSamplesPerPixel</code>, <code>PNGH_bIsPalettised</code> and <code>PNGH_bHasAlpha</code>.</p>
+<p><code>JPEGH_clsHeader</code> carries width, height, precision, component count, the progressive
+flag, per-component sampling factors, the derived MCU geometry, the restart
+interval, and the JFIF and Adobe-transform flags.</p>
+<p>BMP and QOI have no header-only reader; their full decode is cheap.</p>
+<h3>7.3 Animation</h3>
+<pre><code class="language-csharp">bool GIF_TryDecodeFrames(byte[] arrData, int iOffset, int iLength,
+                         out FRM_clsFrameSet frmOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">int GIF_TryDecodeFrames(IMG_strctBytes mbufData, int iOffset, int iLength,
+                        FRM_strctFrameSet **ppFrmOut, char sReason[]);
+</code></pre>
+<p><strong>C:</strong> the set is handed back new, for <code>FRM_Release</code>.</p>
+<p>Returns every frame, composited, with delays and the loop count. Frame 0 equals
+what <code>GIF_TryDecode</code> returns for the same file.</p>
+<h3>7.4 The dispatcher</h3>
+<pre><code class="language-csharp">bool   IMGDEC_TrySniffFormat  (byte[] arrData, int iOffset, int iLength,
+                               out int iFormatOut, out string sReason);
+bool   IMGDEC_TryDecodeAny    (byte[] arrData, int iOffset, int iLength,
+                               out IMG_clsBuffer imgOut, out string sReason);
+bool   IMGDEC_TryValidateWindow(byte[] arrData, int iOffset, int iLength,
+                               out string sReason);
+string IMGDEC_FormatName      (int iFormat);
+</code></pre>
+<pre><code class="language-c">int   IMGDEC_TrySniffFormat   (IMG_strctBytes mbufData, int iOffset, int iLength,
+                               int *piFormatOut, char sReason[]);
+int   IMGDEC_TryDecodeAny     (IMG_strctBytes mbufData, int iOffset, int iLength,
+                               IMG_strctBuffer **ppImgOut, char sReason[]);
+int   IMGDEC_TryValidateWindow(IMG_strctBytes mbufData, int iOffset, int iLength,
+                               char sReason[]);
+char *IMGDEC_FormatName       (int iFormat, char sName[], int iNameCapacity);
+</code></pre>
+<p><strong>C:</strong> <code>IMGDEC_FormatName</code> writes the name into the caller&rsquo;s <code>sName</code> of
+<code>iNameCapacity</code> bytes and returns it.</p>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IMGDEC_FORMAT_UNKNOWN</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>IMGDEC_FORMAT_PNG</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>IMGDEC_FORMAT_JPEG</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>IMGDEC_FORMAT_BMP</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>IMGDEC_FORMAT_QOI</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>IMGDEC_FORMAT_GIF</code></td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Sniffing is by magic bytes only, never by file extension</strong> — an extension does
+not exist inside a base64 blob and is not trustworthy where it does exist.</p>
+<p><code>IMGDEC_TryDecodeAny</code> is what to call when you hold &ldquo;some image&rdquo; and do not care
+which format it is. All five formats both sniff and decode.</p>
+<hr />
+<h2 id="8-encoding">8. Encoding</h2>
+<p>All five encoders share one shape:</p>
+<pre><code class="language-csharp">bool PNG_TryEncode (IMG_clsBuffer imgIn, PNGOPT_clsEncodeOptions  optIn,
+                    out byte[] arrOut, out string sReason);
+bool JPEG_TryEncode(IMG_clsBuffer imgIn, JPEGOPT_clsEncodeOptions optIn,
+                    out byte[] arrOut, out string sReason);
+bool BMP_TryEncode (IMG_clsBuffer imgIn, BMPOPT_clsEncodeOptions  optIn,
+                    out byte[] arrOut, out string sReason);
+bool QOI_TryEncode (IMG_clsBuffer imgIn, QOIOPT_clsEncodeOptions  optIn,
+                    out byte[] arrOut, out string sReason);
+bool GIF_TryEncode (IMG_clsBuffer imgIn, GIFOPT_clsEncodeOptions  optIn,
+                    out byte[] arrOut, out string sReason);
+
+bool GIF_TryEncodeFrames(FRM_clsFrameSet frmIn, GIFOPT_clsEncodeOptions optIn,
+                         out byte[] arrOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">int PNG_TryEncode (const IMG_strctBuffer *imgIn, const PNGOPT_strctEncodeOptions *optIn,
+                   uint8_t **ppDataOut, int *piLengthOut, char sReason[]);
+int JPEG_TryEncode(const IMG_strctBuffer *imgIn, const JPEGOPT_strctEncodeOptions *optIn,
+                   uint8_t **ppOut, int *piLengthOut, char sReason[]);
+int BMP_TryEncode (const IMG_strctBuffer *imgIn, const BMPOPT_strctEncodeOptions *optIn,
+                   uint8_t **ppDataOut, int *piLengthOut, char sReason[]);
+int QOI_TryEncode (const IMG_strctBuffer *imgIn, const QOIOPT_strctEncodeOptions *optIn,
+                   uint8_t **ppDataOut, int *piLengthOut, char sReason[]);
+int GIF_TryEncode (const IMG_strctBuffer *imgIn, const GIFOPT_strctEncodeOptions *optIn,
+                   uint8_t **ppOut, int *piOutLength, char sReason[]);
+
+int GIF_TryEncodeFrames(const FRM_strctFrameSet *frmIn, const GIFOPT_strctEncodeOptions *optIn,
+                        uint8_t **ppOut, int *piOutLength, char sReason[]);
+</code></pre>
+<p><strong>C:</strong> the file is handed back in a new array with its length, the caller&rsquo;s to
+<code>free()</code>; a NULL <code>optIn</code> means the defaults, as in C#.</p>
+<p>And each has a factory:</p>
+<pre><code class="language-csharp">PNGOPT_clsEncodeOptions  PNG_DefaultEncodeOptions();
+JPEGOPT_clsEncodeOptions JPEG_DefaultEncodeOptions();
+BMPOPT_clsEncodeOptions  BMP_DefaultEncodeOptions();
+QOIOPT_clsEncodeOptions  QOI_DefaultEncodeOptions();
+GIFOPT_clsEncodeOptions  GIF_DefaultEncodeOptions();
+</code></pre>
+<pre><code class="language-c">PNGOPT_strctEncodeOptions  PNG_DefaultEncodeOptions(void);
+JPEGOPT_strctEncodeOptions JPEG_DefaultEncodeOptions(void);
+BMPOPT_strctEncodeOptions  BMP_DefaultEncodeOptions(void);
+QOIOPT_strctEncodeOptions  QOI_DefaultEncodeOptions(void);
+GIFOPT_strctEncodeOptions  GIF_DefaultEncodeOptions(void);
+</code></pre>
+<p><strong>C:</strong> each returns the options record by value; its fields have the C#&rsquo;s names,
+a <code>bool</code> field an <code>int</code> holding <code>TRUE</code> or <code>FALSE</code>.</p>
+<h3>8.1 PNG</h3>
+<pre><code class="language-csharp">public sealed class PNGOPT_clsEncodeOptions
+{
+    public int  PNGOPT_iCompressionLevel;   // 0 none, 1 fastest, 6 default, 9 smallest
+    public bool PNGOPT_bInterlace;          // true writes Adam7
+    public int  PNGOPT_iBitDepth;           // 1..16; 0 matches the source buffer
+    public int  PNGOPT_iColorType;          // PNG_COLOR_*; 0 matches the source buffer
+}
+</code></pre>
+<pre><code class="language-c">typedef struct PNGOPT_strctEncodeOptions
+{
+    int PNGOPT_iCompressionLevel;   // 0 none, 1 fastest, 6 default, 9 smallest
+    int PNGOPT_bInterlace;          // TRUE writes Adam7
+    int PNGOPT_iBitDepth;           // 1..16; 0 matches the source buffer
+    int PNGOPT_iColorType;          // PNG_COLOR_*; 0 matches the source buffer
+} PNGOPT_strctEncodeOptions;
+</code></pre>
+<p>Defaults: level <strong>6</strong>, no interlace, depth and color type matched to the source.</p>
+<table>
+<thead>
+<tr>
+<th>Color type</th>
+<th>Constant</th>
+<th>Depths accepted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 grayscale</td>
+<td><code>PNG_COLOR_GRAY</code></td>
+<td>1, 2, 4, 8, 16</td>
+</tr>
+<tr>
+<td>2 truecolor</td>
+<td><code>PNG_COLOR_RGB</code></td>
+<td>8, 16</td>
+</tr>
+<tr>
+<td>3 palette</td>
+<td><code>PNG_COLOR_PALETTE</code></td>
+<td>1, 2, 4, 8</td>
+</tr>
+<tr>
+<td>4 gray+alpha</td>
+<td><code>PNG_COLOR_GRAY_ALPHA</code></td>
+<td>8, 16</td>
+</tr>
+<tr>
+<td>6 RGBA</td>
+<td><code>PNG_COLOR_RGBA</code></td>
+<td>8, 16</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The output shape follows the INPUT shape, never the pixel values.</strong> A
+four-channel buffer whose alpha happens to be 255 everywhere is still written as
+RGBA. That means you can predict the output without inspecting the pixels, and
+an encode-decode round trip returns the same channel count you started with. If
+you want the smaller file, convert the buffer down first.</p>
+<p><strong><code>PNGOPT_iColorType = 0</code> means &ldquo;match the source&rdquo;</strong>, which collides with
+<code>PNG_COLOR_GRAY = 0</code> only in appearance: the request it would otherwise express —
+grayscale from a buffer that is not already grayscale — is a lossy narrowing this
+encoder refuses anyway.</p>
+<p><strong>Palette output picks the narrowest index depth that fits</strong> when
+<code>PNGOPT_iBitDepth</code> is 0, because the palette is exact and a narrow index is
+exactly as lossless as a wide one. An explicit depth is honoured when it fits and
+refused when it is too narrow.</p>
+<p><strong>Sub-byte grayscale output requires every sample to be exactly representable</strong>
+at that depth. It is not rounded for you. In practice this is less strict than it
+sounds: an image decoded from a sub-byte PNG has samples that are multiples of
+the replication step by construction, so decode-then-re-encode is the identity.</p>
+<p><strong>More distinct colors than the palette can name is refused</strong>, not quantised.</p>
+<h3>8.2 JPEG</h3>
+<pre><code class="language-csharp">public sealed class JPEGOPT_clsEncodeOptions
+{
+    public int JPEGOPT_iQuality;       // 1..100
+    public int JPEGOPT_iSubsampling;   // JPEG_SUBSAMPLE_444 / _422 / _420
+}
+</code></pre>
+<pre><code class="language-c">typedef struct JPEGOPT_strctEncodeOptions
+{
+    int JPEGOPT_iQuality;       // 1..100
+    int JPEGOPT_iSubsampling;   // JPEG_SUBSAMPLE_444 / _422 / _420
+} JPEGOPT_strctEncodeOptions;
+</code></pre>
+<p>Defaults: quality <strong>90</strong>, <strong>4:4:4</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JPEG_QUALITY_MIN</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>JPEG_QUALITY_MAX</code></td>
+<td>100</td>
+</tr>
+<tr>
+<td><code>JPEG_QUALITY_DEFAULT</code></td>
+<td>90</td>
+</tr>
+<tr>
+<td><code>JPEG_SUBSAMPLE_444</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>JPEG_SUBSAMPLE_422</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>JPEG_SUBSAMPLE_420</code></td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p>Quality scales the Annex K quantisation tables. Output is always baseline
+(SOF0) — this library decodes progressive JPEG but does not write it.</p>
+<p><strong>A one- or three-channel buffer encodes. Two or four channels are REFUSED</strong>,
+naming the alpha: JPEG has no transparency and dropping it silently is exactly
+the narrowing described in §4.4. Convert with <code>IMG_TryConvertChannels</code> if that is
+what you want.</p>
+<p><strong>16-bit input is refused permanently</strong> — baseline JPEG is an 8-bit format.</p>
+<p><strong>Subsampling a grayscale image is refused</strong> rather than ignored; there is no
+chroma to reduce.</p>
+<p>Chroma is <strong>box-averaged</strong> on the way down, not point-sampled.</p>
+<h3>8.3 BMP</h3>
+<pre><code class="language-csharp">public sealed class BMPOPT_clsEncodeOptions
+{
+    public int  BMPOPT_iBitsPerPixel;   // 4, 8, 24 or 32
+    public bool BMPOPT_bRleCompress;    // true writes BI_RLE8 / BI_RLE4
+    public bool BMPOPT_bTopDown;        // true writes a negative-height DIB
+}
+</code></pre>
+<pre><code class="language-c">typedef struct BMPOPT_strctEncodeOptions
+{
+    int BMPOPT_iBitsPerPixel;   // 4, 8, 24 or 32
+    int BMPOPT_bRleCompress;    // TRUE writes BI_RLE8 / BI_RLE4
+    int BMPOPT_bTopDown;        // TRUE writes a negative-height DIB
+} BMPOPT_strctEncodeOptions;
+</code></pre>
+<p>Defaults: <strong>24</strong>-bit, no RLE, bottom-up.</p>
+<ul>
+<li>24-bit writes <code>BI_RGB</code>; 32-bit writes <code>BI_BITFIELDS</code> with a <code>BITMAPV4HEADER</code>.</li>
+<li>4- and 8-bit write a palettised file, optionally RLE-compressed.
+  <code>BMPOPT_bRleCompress</code> requires 4 or 8 bits.</li>
+<li><strong>The palette is exact.</strong> More distinct colors than the depth can name is
+  refused, not quantised.</li>
+<li><strong>An RGBA source asked for 24-bit is refused</strong>, because that drops the alpha.</li>
+<li><strong>16-bit input is refused.</strong></li>
+<li>Top-down RLE is refused — the format itself forbids the combination.</li>
+</ul>
+<h3>8.4 QOI</h3>
+<pre><code class="language-csharp">public sealed class QOIOPT_clsEncodeOptions
+{
+    public int QOIOPT_iColorspace;   // QOI_SRGB_LINEAR_ALPHA (0) or QOI_LINEAR (1)
+}
+</code></pre>
+<pre><code class="language-c">typedef struct QOIOPT_strctEncodeOptions
+{
+    int QOIOPT_iColorspace;   // QOI_SRGB_LINEAR_ALPHA (0) or QOI_LINEAR (1)
+} QOIOPT_strctEncodeOptions;
+</code></pre>
+<p>Default: <code>QOI_SRGB_LINEAR_ALPHA</code>.</p>
+<p>QOI is lossless. The format itself stores only RGB or RGBA, so <strong>a grayscale
+buffer is WIDENED for you</strong> — 1 channel becomes RGB, 2 becomes RGBA — which is
+lossless and therefore silent, per §4.4. <strong>16-bit input is refused</strong>; QOI is an
+8-bit format.</p>
+<p>The colorspace byte is metadata: it is written to the header and returned on
+decode, and changes no pixel.</p>
+<h3>8.5 GIF</h3>
+<pre><code class="language-csharp">public sealed class GIFOPT_clsEncodeOptions
+{
+    public int  GIFOPT_iPaletteSize;   // 2..256, rounded up to a power of two
+    public bool GIFOPT_bDither;        // Floyd-Steinberg, quantised path only
+    public int  GIFOPT_iLoopCount;     // 0..65535, or GIFOPT_LOOP_FROM_FRAMES
+    public int  GIFOPT_iTransparency;  // GIF_TRANSPARENCY_*
+}
+</code></pre>
+<pre><code class="language-c">typedef struct GIFOPT_strctEncodeOptions
+{
+    int GIFOPT_iPaletteSize;    // 2..256, rounded up to a power of two
+    int GIFOPT_bDither;         // Floyd-Steinberg, quantised path only
+    int GIFOPT_iLoopCount;      // 0..65535, or GIFOPT_LOOP_FROM_FRAMES
+    int GIFOPT_iTransparency;   // GIF_TRANSPARENCY_*
+} GIFOPT_strctEncodeOptions;
+</code></pre>
+<p>Defaults: <strong>256</strong> entries, no dither, <code>GIFOPT_LOOP_FROM_FRAMES</code>, and
+<code>GIF_TRANSPARENCY_AUTO</code>.</p>
+<p><strong><code>GIFOPT_iPaletteSize</code> counts TABLE ENTRIES, not usable colors.</strong> A reserved
+transparent index comes out of that budget, so 16 entries with an index reserved
+gives fifteen colors. Entries is what the format&rsquo;s own size field expresses and
+what a caller managing file size cares about.</p>
+<p><strong>The exact palette is always tried first.</strong> An image whose colors fit the table
+is encoded losslessly, byte for byte, and <code>GIFOPT_bDither</code> has no effect on it —
+an exact palette approximates nothing, so there is no error to diffuse. Only when
+the image does not fit does the adaptive quantiser run.</p>
+<table>
+<thead>
+<tr>
+<th><code>GIFOPT_iTransparency</code></th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GIF_TRANSPARENCY_AUTO</code></td>
+<td>0</td>
+<td><strong>Default.</strong> Reserve an index only when the source needs one, or when animating and delta encoding would pay for it.</td>
+</tr>
+<tr>
+<td><code>GIF_TRANSPARENCY_NONE</code></td>
+<td>1</td>
+<td>Never declare one, so every entry is a color. <strong>Refused</strong> when the source carries transparent pixels. Also disables delta encoding on an animation.</td>
+</tr>
+<tr>
+<td><code>GIF_TRANSPARENCY_RESERVE</code></td>
+<td>2</td>
+<td>Always reserve index 0, even for a fully opaque still.</td>
+</tr>
+</tbody>
+</table>
+<p><code>GIF_TRANSPARENCY_NONE</code> asked of an image that genuinely has holes is a refusal
+rather than an override, for the reason in §4.4.</p>
+<p><strong>Partial alpha is refused.</strong> GIF has exactly one bit of transparency, so an
+alpha of 128 cannot be written without deciding on your behalf whether that pixel
+vanishes or becomes solid. The reason string <strong>names the offending pixel&rsquo;s
+coordinates</strong>, so you do not have to search the image for the one bad sample.</p>
+<div class="note">
+<p><strong>The one exception to &ldquo;lossless with an exact palette&rdquo;:</strong> the color beneath a
+fully transparent pixel is not preserved and comes back as zero. Such a pixel is
+never drawn, so its RGB carries no information — and a real RGBA source can hold
+hundreds of different colors under alpha 0, which would exhaust the palette on
+pixels nobody can see. <strong>The guarantee is exact in every VISIBLE sample:</strong> alpha
+everywhere, and color wherever alpha is not zero.</p>
+</div>
+<h4>Animation</h4>
+<p><code>GIF_TryEncodeFrames</code> writes all frames with one shared global color table.</p>
+<p><strong><code>GIFOPT_iLoopCount</code> is read literally for any value from 0 to 65535, including
+0, which means &ldquo;loop forever&rdquo;.</strong> The sentinel <code>GIFOPT_LOOP_FROM_FRAMES</code> (−1) is
+the default and takes the count from <code>FRM_clsFrameSet.FRM_iLoopCount</code> instead —
+which is what makes a decode-then-re-encode round trip preserve the original
+count. Any other negative value is refused, as is anything above 65535.</p>
+<p><strong>Delays must be a multiple of 10 ms.</strong> GIF counts hundredths of a second, so
+105 ms cannot be written, and rounding it would mean silently returning a
+different animation from the one you handed in. The reason string names the
+multiple to use.</p>
+<p>Two encoding forms are chosen automatically. <strong>Delta</strong>: later frames are cropped
+to the changed rectangle and unchanged pixels marked transparent, with disposal 1.
+<strong>Full canvas</strong>: every frame covers the screen with disposal 2. The test is
+whether a transparent hole ever <em>opens</em> between consecutive frames — if one does,
+delta encoding cannot express it and the whole animation falls back to full
+canvas.</p>
+<hr />
+<h2 id="9-resampling">9. Resampling</h2>
+<pre><code class="language-csharp">bool RESAMP_TryResize(IMG_clsBuffer imgIn, int iNewWidth, int iNewHeight,
+                      int iFilter, int iAlphaMode,
+                      out IMG_clsBuffer imgOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">int RESAMP_TryResize(const IMG_strctBuffer *imgIn, int iNewWidth, int iNewHeight,
+                     int iFilter, int iAlphaMode,
+                     IMG_strctBuffer **ppImgOut, char sReason[]);
+</code></pre>
+<p><strong>C:</strong> the result is handed back new, for <code>IMG_Release</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>Value</th>
+<th>Character</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RESAMP_FILTER_BOX</code></td>
+<td>1</td>
+<td>a trapezoid with one-pixel ramps; a true box at integer ratios</td>
+</tr>
+<tr>
+<td><code>RESAMP_FILTER_TRIANGLE</code></td>
+<td>2</td>
+<td>linear; bilinear when upsampling</td>
+</tr>
+<tr>
+<td><code>RESAMP_FILTER_CUBIC</code></td>
+<td>3</td>
+<td>the cubic B-spline; smooth and deliberately blurring</td>
+</tr>
+<tr>
+<td><code>RESAMP_FILTER_CATMULLROM</code></td>
+<td>4</td>
+<td>an interpolating cubic; sharp, and <strong>exact at scale 1</strong></td>
+</tr>
+<tr>
+<td><code>RESAMP_FILTER_MITCHELL</code></td>
+<td>5</td>
+<td>Mitchell-Netravali B=C=1/3; the usual compromise</td>
+</tr>
+</tbody>
+</table>
+<p><strong>There is no filter 0.</strong> An uninitialised filter has no correct meaning, so it is
+refused rather than quietly treated as box.</p>
+<p><strong>For a photographic downscale, Catmull-Rom or Mitchell. For an upscale,
+Triangle or Catmull-Rom. Box is for exact integer reductions.</strong></p>
+<p><code>TRIANGLE</code> and <code>CATMULLROM</code> reproduce the source exactly at scale 1; <code>CUBIC</code> and
+<code>MITCHELL</code> do not, and must not — they are blurring kernels by design.</p>
+<h3>9.1 Alpha mode</h3>
+<table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RESAMP_ALPHA_PREMULTIPLIED</code></td>
+<td>0 — <strong>the default</strong></td>
+</tr>
+<tr>
+<td><code>RESAMP_ALPHA_STRAIGHT</code></td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Premultiplied is the default and is the right answer for coverage alpha.</strong>
+Color is multiplied by coverage on the way in and divided by it on the way out,
+so an invisible pixel contributes no color to its visible neighbours.</p>
+<p>Take an opaque white pixel beside a fully transparent black one, averaged 50/50:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_STRAIGHT</code></td>
+<td><code>(128,128,128,128)</code> — <strong>grey</strong>, a 127-count halo</td>
+</tr>
+<tr>
+<td><code>_PREMULTIPLIED</code></td>
+<td><code>(255,255,255,128)</code> — <strong>still white</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Use <code>_STRAIGHT</code> only when alpha is a MASK rather than coverage</strong> — a selection
+channel over real data, where the RGB beneath alpha 0 is meaningful and
+premultiplying would destroy it.</p>
+<p>Zero being a legal value here, where it is refused for <code>iFilter</code>, is deliberate:
+an uninitialised alpha mode <em>does</em> have a correct meaning — the caller has not
+thought about alpha, and the behaviour that is right when you have not thought
+about it is premultiplied.</p>
+<p>The mode is accepted and has no effect on 1- and 3-channel images, so a caller
+resizing a mixed set need not vary the argument per image.</p>
+<div class="note">
+<p><strong>What premultiplying costs, so it is not rediscovered as a bug:</strong> color
+channels become dependent on the alpha channel, so <strong>&ldquo;resizing RGBA equals
+resizing each channel alone&rdquo; holds in <code>_STRAIGHT</code> mode and NOT in
+<code>_PREMULTIPLIED</code>.</strong> What it does not cost is precision — the intermediate is
+float, so un-premultiplying recovers the original exactly rather than
+amplifying a quantisation error. <strong>A wholly opaque picture</strong> — every alpha
+sample at full scale — <strong>takes the straight path in either mode</strong>, so the two
+modes agree on it exactly (elsewhere premultiplied agrees with straight only
+to within float rounding, even where every contributor has the same alpha).</p>
+</div>
+<h3>9.2 Behaviour</h3>
+<ul>
+<li><strong>The result keeps the source&rsquo;s depth and channel count.</strong> Resizing is a
+  geometry operation; narrowing 16 bits to 8 on the way through would be a
+  second, invisible decision.</li>
+<li><strong>A sample is rounded exactly once</strong>, at the final write. The intermediate is
+  float, which is what prevents two-pass banding on a gradient.</li>
+<li><strong>Both passes handle edges by folding</strong> the out-of-range kernel weight back
+  onto the clamped edge pixel, so a border is not darkened.</li>
+<li>Every degenerate geometry works: one pixel in, one pixel out, a single row or
+  column, a row resized into a column, and extreme ratios in both directions.</li>
+</ul>
+<hr />
+<h2 id="10-core-primitives">10. Core primitives</h2>
+<p>These are public because they are genuinely reusable, and because the codecs
+needed them built correctly anyway.</p>
+<h3>10.1 Checksums</h3>
+<pre><code class="language-csharp">uint CRC32_Compute(byte[] arrData, int iOffset, int iLength);
+uint CRC32_Begin();
+uint CRC32_Update(uint uRunning, byte[] arrData, int iOffset, int iLength);
+uint CRC32_Finish(uint uRunning);
+
+uint ADLER_Compute(byte[] arrData, int iOffset, int iLength);
+uint ADLER_Begin();
+uint ADLER_Update(uint uRunning, byte[] arrData, int iOffset, int iLength);
+</code></pre>
+<pre><code class="language-c">int      CRC32_Compute(IMG_strctBytes mbufData, int iOffset, int iLength,
+                       uint32_t *puResult);
+uint32_t CRC32_Begin(void);
+int      CRC32_Update(uint32_t uRunning, IMG_strctBytes mbufData, int iOffset,
+                      int iLength, uint32_t *puResult);
+uint32_t CRC32_Finish(uint32_t uRunning);
+
+int      ADLER_Compute(IMG_strctBytes mbufData, int iOffset, int iLength,
+                       uint32_t *puResult);
+uint32_t ADLER_Begin(void);
+int      ADLER_Update(uint32_t uRunning, IMG_strctBytes mbufData, int iOffset,
+                      int iLength, uint32_t *puResult);
+</code></pre>
+<p><strong>C:</strong> a function that reads a buffer answers <code>TRUE</code> with the checksum in
+<code>*puResult</code>, or <code>FALSE</code> for a null buffer or an extent outside it, where the
+C# returns the value and throws.</p>
+<p>CRC-32/ISO-HDLC, as PNG and zip use it: <code>CRC32_Compute("123456789")</code> is
+<code>0xCBF43926</code>. Adler-32 is RFC 1950&rsquo;s.</p>
+<p>The incremental trio exists because a PNG chunk&rsquo;s CRC covers the type bytes and
+the data bytes but <strong>not</strong> the length field, and those are two separate spans.
+<code>CRC32_Finish</code> applies the final inversion; do not skip it.</p>
+<h3>10.2 zlib</h3>
+<pre><code class="language-csharp">bool ZLIB_TryDeflate(byte[] arrData, int iOffset, int iLength, int iLevel,
+                     out byte[] arrOut, out string sReason);
+bool ZLIB_TryInflate(byte[] arrData, int iOffset, int iLength, int iMaxOutput,
+                     out byte[] arrOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">int ZLIB_TryDeflate(IMG_strctBytes mbufData, int iOffset, int iLength, int iLevel,
+                    uint8_t **ppDataOut, int *piLengthOut, char sReason[]);
+int ZLIB_TryInflate(IMG_strctBytes mbufData, int iOffset, int iLength, int iMaxOutput,
+                    uint8_t **ppDataOut, int *piLengthOut, char sReason[]);
+</code></pre>
+<p><strong>C:</strong> the result is a new array with its length, the caller&rsquo;s to <code>free()</code>, and
+the compression is the vendored zlib 1.3.1 itself (4.5); the reusable streams
+are in 16.2.</p>
+<p>RFC 1950 framing over raw deflate that is the library&rsquo;s own both ways
+(<code>ZlibDeflate.cs</code> and <code>ZlibInflate.cs</code>, transcoded from zlib 1.3.1, the same
+code on every runtime, no framework compression): the streams are the C
+library&rsquo;s byte for byte. <code>iLevel</code> is 0 to 9 &ndash; 0 stored blocks, 1 and 2 zlib&rsquo;s
+fast compressor, 3 to 9 its default lazy one (the C&rsquo;s two bands). The
+compressor&rsquo;s working storage (about 260 KB) is made once per thread and reused.</p>
+<p><strong><code>iMaxOutput</code> is enforced DURING expansion, not after</strong> — that is what makes it
+a decompression-bomb guard rather than a post-hoc check. Pass the exact expected
+size when you know it, as the PNG decoder does; the inflate then doubles as a
+length check.</p>
+<p>The Adler-32 trailer <strong>is verified</strong>. A payload that ends early is not refused
+for that alone (the inflate takes the output so far as the whole when its input
+runs out, as Mono&rsquo;s <code>DeflateStream</code> did), so the trailer is what catches a
+damaged or cut-short payload. Data that is not valid deflate is refused with
+zlib&rsquo;s own message: <code>inflate failed: zlib -3: invalid block type</code>, and the
+like &ndash; the C library&rsquo;s words.</p>
+<h3>10.3 Byte readers and writers</h3>
+<pre><code class="language-csharp">BYTER_clsReader(byte[] arrData, int iOffset, int iLength);
+
+int  BYTER_Remaining();               int  BYTER_Position();
+bool BYTER_TrySeek(int iNewPos);      bool BYTER_TrySkip(int iCount);
+bool BYTER_TryPeekU8 (out int iValueOut);
+bool BYTER_TryReadU8 (out int iValueOut);
+bool BYTER_TryReadU16BE(out int iValueOut);
+bool BYTER_TryReadU16LE(out int iValueOut);
+bool BYTER_TryReadU32BE(out uint uValueOut);
+bool BYTER_TryReadU32LE(out uint uValueOut);
+bool BYTER_TryReadBytes(int iCount, out byte[] arrValueOut);
+bool BYTER_TryReadInto(byte[] arrDestIo, int iDestOffset, int iCount);
+</code></pre>
+<pre><code class="language-c">int  BYTER_Init(BYTER_strctReader *rdr, IMG_strctBytes mbufData, int iOffset, int iLength);
+
+int  BYTER_Remaining(const BYTER_strctReader *rdr);
+int  BYTER_Position(const BYTER_strctReader *rdr);
+int  BYTER_TrySeek(BYTER_strctReader *rdr, int iNewPos);
+int  BYTER_TrySkip(BYTER_strctReader *rdr, int iCount);
+int  BYTER_TryPeekU8 (const BYTER_strctReader *rdr, int *piValueOut);
+int  BYTER_TryReadU8 (BYTER_strctReader *rdr, int *piValueOut);
+int  BYTER_TryReadU16BE(BYTER_strctReader *rdr, int *piValueOut);
+int  BYTER_TryReadU16LE(BYTER_strctReader *rdr, int *piValueOut);
+int  BYTER_TryReadU32BE(BYTER_strctReader *rdr, uint32_t *puValueOut);
+int  BYTER_TryReadU32LE(BYTER_strctReader *rdr, uint32_t *puValueOut);
+int  BYTER_TryReadBytes(BYTER_strctReader *rdr, int iCount, uint8_t **ppValueOut);
+int  BYTER_TryReadInto(BYTER_strctReader *rdr, IMG_strctBytes mbufDestIo,
+                       int iDestOffset, int iCount);
+void BYTER_Release(BYTER_strctReader *rdr);
+</code></pre>
+<p><strong>C:</strong> the reader is a record the caller holds, <code>BYTER_Init</code> the constructor and
+every function taking it first; <code>BYTER_TryReadBytes</code> hands back a new array
+the caller frees.</p>
+<p><strong>A failed read leaves the cursor untouched</strong>, so a caller can report exactly
+where parsing stopped.</p>
+<pre><code class="language-csharp">BYTEW_clsWriter(int iInitialCapacity);
+
+int    BYTEW_Length();    byte[] BYTEW_Buffer();    byte[] BYTEW_ToArray();
+void   BYTEW_WriteU8(int iValue);
+void   BYTEW_WriteU16BE(int iValue);   void BYTEW_WriteU16LE(int iValue);
+void   BYTEW_WriteU32BE(uint uValue);  void BYTEW_WriteU32LE(uint uValue);
+void   BYTEW_WriteBytes(byte[] arrSrc, int iOffset, int iLength);
+</code></pre>
+<pre><code class="language-c">int      BYTEW_Init(BYTEW_strctWriter *bw, int iInitialCapacity);
+int      BYTEW_OverBuffer(BYTEW_strctWriter *bw, IMG_strctBytes mbufBuffer);
+
+int      BYTEW_Length(const BYTEW_strctWriter *bw);
+uint8_t *BYTEW_Buffer(const BYTEW_strctWriter *bw);
+int      BYTEW_ToArray(const BYTEW_strctWriter *bw, uint8_t **ppDataOut, int *piLengthOut);
+int      BYTEW_WriteU8(BYTEW_strctWriter *bw, int iValue);
+int      BYTEW_WriteU16BE(BYTEW_strctWriter *bw, int iValue);
+int      BYTEW_WriteU16LE(BYTEW_strctWriter *bw, int iValue);
+int      BYTEW_WriteU32BE(BYTEW_strctWriter *bw, uint32_t uValue);
+int      BYTEW_WriteU32LE(BYTEW_strctWriter *bw, uint32_t uValue);
+int      BYTEW_WriteBytes(BYTEW_strctWriter *bw, IMG_strctBytes mbufSrc, int iOffset, int iLength);
+void     BYTEW_Release(BYTEW_strctWriter *bw);
+</code></pre>
+<p><strong>C:</strong> every write answers <code>TRUE</code>, or <code>FALSE</code> having written nothing &ndash; an
+invalid writer, a full fixed writer (one made by <code>BYTEW_OverBuffer</code>, its
+<code>BYTEW_bOverflow</code> then set) or no memory &ndash; where the C#&rsquo;s writes return
+nothing and throw. <code>BYTEW_ToArray</code>&rsquo;s copy is the caller&rsquo;s to free, and
+<code>BYTEW_Release</code> frees the writer&rsquo;s own growing buffer.</p>
+<p><strong><code>BYTEW_Buffer</code> exposes the live array</strong> — it is not a copy, and its length is
+the capacity, not the content length. Use <code>BYTEW_Length</code> for the latter and
+<code>BYTEW_ToArray</code> when you want an owned copy. The live accessor exists so a PNG
+encoder can checksum what it just wrote without copying the whole output per
+chunk.</p>
+<hr />
+<h2 id="11-accuracy-and-what-ldquolosslessrdquo-means-per-format">11. Accuracy and what &ldquo;lossless&rdquo; means per format</h2>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Guarantee</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PNG</strong></td>
+<td>Lossless both ways.</td>
+</tr>
+<tr>
+<td><strong>QOI</strong></td>
+<td>Lossless both ways; the encoder reproduces the reference encoder byte for byte.</td>
+</tr>
+<tr>
+<td><strong>BMP</strong></td>
+<td>Lossless both ways.</td>
+</tr>
+<tr>
+<td><strong>GIF</strong></td>
+<td>Lossless <strong>when the image fits the palette</strong>, in every visible sample (see §8.5). Lossy when the quantiser runs — that is what you asked for.</td>
+</tr>
+<tr>
+<td><strong>JPEG</strong></td>
+<td>Lossy by construction, in both directions.</td>
+</tr>
+<tr>
+<td><strong>Resample</strong></td>
+<td>Lossy by construction; exact at scale 1 for the two interpolating filters.</td>
+</tr>
+</tbody>
+</table>
+<p>Every tolerance in this library&rsquo;s own test suite was <strong>measured</strong>, not chosen —
+each constant was set to zero and the reported worst case read back. For context,
+the decoder agrees with the platform decoder it was validated against to within
+1 sample count on grayscale JPEG, 3 on 4:4:4 color, and 3 on 4:2:2 and 4:2:0
+photographs. Progressive JPEG decodes <strong>identically</strong> to its baseline twin, at
+tolerance zero.</p>
+<hr />
+<h2 id="12-deviations-from-the-reference-sources">12. Deviations from the reference sources</h2>
+<p>Each file names its own upstream in a lineage comment. Where this library
+deliberately departs from that upstream, the file header records it as a
+numbered DEVIATION. They are listed here because a reader diffing against the
+original will find them and should find them explained.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Deviation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>QoiCodec.cs</code></td>
+<td>Refuses a truncated file (the reference fills the remainder and returns success); verifies the 8-byte end marker (the reference ignores it); indexes a run&rsquo;s pixel on the encode side, which makes all eight reference images re-encode byte-identically.</td>
+</tr>
+<tr>
+<td><code>PngCodec.cs</code></td>
+<td>Refuses a palette index beyond the palette (the reference cannot — its palette is a fixed stack array, so an out-of-range index builds a pixel out of whatever was in memory). Treats the IHDR-derived size as an exact inflate cap rather than a backstop.</td>
+</tr>
+<tr>
+<td><code>JpegCodec.cs</code></td>
+<td><strong>Two</strong>, both matching libjpeg-turbo 3.1.4&rsquo;s <code>h2v1_fancy_upsample</code> against a defect in the transcription source: the last interpolated output of the horizontal chroma upsampler weights the <em>nearer</em> sample by three (the source swaps the operands, which turns a monotonic input into a non-monotonic output), and the interior rounding bias alternates +1 / +2 by output parity, which is libjpeg&rsquo;s ordered dither.</td>
+</tr>
+<tr>
+<td><code>GifCodec.cs</code></td>
+<td>Walks the LZW prefix chain with an explicit stack rather than recursion — a C# stack overflow cannot be caught, so a crafted file would otherwise be fatal. Stores palette entries RGBA rather than BGRA, which removes a background-fill color swap present upstream. Implements &ldquo;restore to previous&rdquo; from the specification rather than the source&rsquo;s out-of-bounds frame arithmetic. Clears disposal 2 to <strong>transparent</strong> rather than to the background color, because that is what real readers do. Fixes an alpha read in the quantiser&rsquo;s pixel swap.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="13-public-for-testability">13. Public-for-testability</h2>
+<p>Beyond the consumer API above, the library exposes a second, larger group of
+symbols: chunk and marker walkers, the block decoder, the IDCT, the five chroma
+resamplers, both halves of GIF&rsquo;s LZW, the quantiser&rsquo;s internals, and the
+resampler&rsquo;s kernel and coefficient machinery.</p>
+<p><strong>These are public so the test suite can drive them directly against
+independently computed expectations</strong> — the IDCT against the mathematical
+definition of the transform, the chroma filters against hand-worked arithmetic,
+the Huffman tables against a canonical reconstruction, the palette search against
+an exhaustive scan. None of that is reachable through the top-level entry points.
+The alternative, <code>InternalsVisibleTo</code>, would couple the library to the name of a
+test assembly, which is a worse trade for code whose whole point is to be lifted
+into another project.</p>
+<p><strong>They are not part of the stable surface.</strong> Treat everything in §5 through §10
+as the API; treat this group as implementation that happens to be reachable. It
+may change without notice.</p>
+<hr />
+<h2 id="14-index-of-the-consumer-api">14. Index of the consumer API</h2>
+<p><strong>Types:</strong> <code>IMG_clsBuffer</code>, <code>FRM_clsFrameSet</code>, <code>PNGH_clsHeader</code>, <code>JPEGH_clsHeader</code>,
+<code>JPEGC_clsComponent</code>, <code>PNGOPT_clsEncodeOptions</code>, <code>JPEGOPT_clsEncodeOptions</code>, <code>BMPOPT_clsEncodeOptions</code>,
+<code>QOIOPT_clsEncodeOptions</code>, <code>GIFOPT_clsEncodeOptions</code>, <code>BYTER_clsReader</code>, <code>BYTEW_clsWriter</code>.</p>
+<p><strong>Static classes:</strong> <code>PNG_clsCodec</code>, <code>JPEG_clsCodec</code>, <code>BMP_clsCodec</code>,
+<code>QOI_clsCodec</code>, <code>GIF_clsCodec</code>, <code>RESAMP_clsResampler</code>, <code>IMGDEC_clsDispatch</code>,
+<code>CRC32_clsCrc32</code>, <code>ADLER_clsAdler32</code>, <code>ZLIB_clsStreamCodec</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Section</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ADLER_Begin</code>, <code>ADLER_Compute</code>, <code>ADLER_Update</code></td>
+<td>10.1</td>
+</tr>
+<tr>
+<td><code>BMP_DefaultEncodeOptions</code>, <code>BMP_TryDecode</code>, <code>BMP_TryEncode</code></td>
+<td>7.1, 8.3</td>
+</tr>
+<tr>
+<td><code>BYTER_Position</code>, <code>BYTER_Remaining</code>, <code>BYTER_TryPeekU8</code>, <code>BYTER_TryReadBytes</code>, <code>BYTER_TryReadInto</code>, <code>BYTER_TryReadU8</code>, <code>BYTER_TryReadU16BE</code>, <code>BYTER_TryReadU16LE</code>, <code>BYTER_TryReadU32BE</code>, <code>BYTER_TryReadU32LE</code>, <code>BYTER_TrySeek</code>, <code>BYTER_TrySkip</code></td>
+<td>10.3</td>
+</tr>
+<tr>
+<td><code>BYTEW_Buffer</code>, <code>BYTEW_Length</code>, <code>BYTEW_ToArray</code>, <code>BYTEW_WriteBytes</code>, <code>BYTEW_WriteU8</code>, <code>BYTEW_WriteU16BE</code>, <code>BYTEW_WriteU16LE</code>, <code>BYTEW_WriteU32BE</code>, <code>BYTEW_WriteU32LE</code></td>
+<td>10.3</td>
+</tr>
+<tr>
+<td><code>CRC32_Begin</code>, <code>CRC32_Compute</code>, <code>CRC32_Finish</code>, <code>CRC32_Update</code></td>
+<td>10.1</td>
+</tr>
+<tr>
+<td><code>FRM_FrameCount</code>, <code>FRM_TryValidate</code></td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>GIF_DefaultEncodeOptions</code>, <code>GIF_TryDecode</code>, <code>GIF_TryDecodeFrames</code>, <code>GIF_TryEncode</code>, <code>GIF_TryEncodeFrames</code></td>
+<td>7.1, 7.3, 8.5</td>
+</tr>
+<tr>
+<td><code>IMG_RowStride</code>, <code>IMG_SampleCount</code>, <code>IMG_SampleIndex</code>, <code>IMG_TryAllocate</code>, <code>IMG_TryConvertChannels</code>, <code>IMG_TryValidate</code></td>
+<td>5.2</td>
+</tr>
+<tr>
+<td><code>IMGDEC_FormatName</code>, <code>IMGDEC_TryDecodeAny</code>, <code>IMGDEC_TrySniffFormat</code>, <code>IMGDEC_TryValidateWindow</code></td>
+<td>7.4</td>
+</tr>
+<tr>
+<td><code>IMGDEC_TryMeasureDecodeAny</code>, <code>IMGDEC_TryDecodeAnyInto</code></td>
+<td>16.13</td>
+</tr>
+<tr>
+<td><code>JPEG_DefaultEncodeOptions</code>, <code>JPEG_TryDecode</code>, <code>JPEG_TryEncode</code>, <code>JPEG_TryReadHeader</code></td>
+<td>7.1, 7.2, 8.2</td>
+</tr>
+<tr>
+<td><code>JPEG_TryEncodeSizes</code>, <code>JPEG_TryEncodeIntoWindow</code>, <code>JPEG_TryEncodeInto</code>, and the byte writer&rsquo;s <code>BYTEW_OverBuffer</code> / <code>BYTEW_OverWindow</code> they use</td>
+<td>16</td>
+</tr>
+<tr>
+<td><code>PNG_DefaultEncodeOptions</code>, <code>PNG_TryDecode</code>, <code>PNG_TryEncode</code>, <code>PNG_TryReadHeader</code></td>
+<td>7.1, 7.2, 8.1</td>
+</tr>
+<tr>
+<td><code>PNG_TryMeasureDecode</code>, <code>PNG_TryDecodeInto</code>, <code>PNG_TryMeasureDecodeWork</code>, <code>PNG_TryDecodeIntoWork</code>, <code>PNG_TryEncodeSizes</code>, <code>PNG_TryEncodeSizesWork</code>, <code>PNG_TryEncodeIntoWork</code>, <code>PNG_TryEncodeIntoWindow</code>, <code>PNG_TryEncodeInto</code>, <code>PNG_TryReadChunkBodyInto</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td><code>QOI_DefaultEncodeOptions</code>, <code>QOI_TryDecode</code>, <code>QOI_TryEncode</code></td>
+<td>7.1, 8.4</td>
+</tr>
+<tr>
+<td><code>RESAMP_FilterName</code>, <code>RESAMP_IsKnownFilter</code>, <code>RESAMP_TryResize</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>RESAMP_AxisSizes</code>, <code>RESAMP_TryBuildAxisInto</code>, <code>RESAMP_ResizeScratchSizes</code>, <code>RESAMP_TryResizeInto</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td><code>ZLIB_TryDeflate</code>, <code>ZLIB_TryInflate</code></td>
+<td>10.2</td>
+</tr>
+<tr>
+<td><code>ZLIB_DeflateBound</code>, <code>ZLIB_TryDeflateInto</code>, <code>ZLIB_TryInflateInto</code></td>
+<td>16</td>
+</tr>
+</tbody>
+</table>
+<p>The C library&rsquo;s own (4.5), each in its header:</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Header</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ZLIB_StreamSizes</code>, <code>ZLIB_TryOpenDeflater</code>, <code>ZLIB_TryOpenInflater</code>, <code>ZLIB_TryDeflateWith</code>, <code>ZLIB_TryInflateWith</code>, <code>ZLIB_CloseStream</code> (16.2)</td>
+<td><code>ZlibStreamCodec.h</code></td>
+</tr>
+<tr>
+<td><code>JPEGF_TryEncodeSizes</code>, <code>JPEGF_PrepareTables</code>, <code>JPEGF_TryEncodeRows</code>, <code>JPEGF_CheckNeon</code> (DEBUG only)</td>
+<td><code>JpegFast.h</code></td>
+</tr>
+<tr>
+<td><code>JPEGN_BuildYCbCrPlanes</code>, <code>JPEGN_Downsample2x2</code>, <code>JPEGN_ForwardDct</code>, <code>JPEGN_LoadInteriorBlock</code>, <code>JPEGN_PrepareQuant</code>, <code>JPEGN_QuantizeNatural</code></td>
+<td><code>JpegNeon.h</code></td>
+</tr>
+<tr>
+<td><code>DBGT_NowNs</code>, <code>DBGT_ClockReadNs</code>, <code>DBGT_ClearJpeg</code>, <code>DBGT_AddJpegStage</code>, <code>DBGT_EstimateJpegStageNs</code></td>
+<td><code>src/Util/DebugTiming.h</code></td>
+</tr>
+<tr>
+<td>each record&rsquo;s <code>..._Init</code> and <code>..._Release</code> (<code>IMG_</code>, <code>FRM_</code>, <code>BYTER_</code>, <code>BYTEW_</code>, <code>RSMPA_</code>, <code>GIFS_</code>, <code>GIFE_</code>, <code>GIFQ_</code>, <code>JPEGH_</code> and the other JPEG records)</td>
+<td>its codec&rsquo;s or type&rsquo;s</td>
+</tr>
+</tbody>
+</table>
+<p>Public for testability since this reference was first written (§13&rsquo;s group):
+<code>BYTEW_GrowCapacity</code> (the capacity a <code>BYTEW_clsWriter</code> grows to &ndash; doubled, then
+halfway to the largest array, never less than needed) and
+<code>JPEG_TryReadLaterScans</code> (a sequential frame&rsquo;s scans after its first, so a
+component the first scan did not carry is filled from the scan that does, as
+stb_image reads them).</p>
+<hr />
+<h2 id="15-worked-examples">15. Worked examples</h2>
+<p><strong>Decode anything, resize it to a thumbnail, write a PNG:</strong></p>
+<pre><code class="language-csharp">IMG_clsBuffer imgFull;
+IMG_clsBuffer imgSmall;
+byte[]      arrPng;
+string      sReason;
+
+if (!IMGDEC_clsDispatch.IMGDEC_TryDecodeAny(arrInput, 0, arrInput.Length,
+                                              out imgFull, out sReason))
+{
+    return(false);
+}
+
+if (!RESAMP_clsResampler.RESAMP_TryResize(imgFull, 128, 128,
+                                     RESAMP_clsResampler.RESAMP_FILTER_CATMULLROM,
+                                     RESAMP_clsResampler.RESAMP_ALPHA_PREMULTIPLIED,
+                                     out imgSmall, out sReason))
+{
+    return(false);
+}
+
+if (!PNG_clsCodec.PNG_TryEncode(imgSmall, null, out arrPng, out sReason))
+{
+    return(false);
+}
+</code></pre>
+<p><strong>Pick an image by size without decoding it:</strong></p>
+<pre><code class="language-csharp">PNGH_clsHeader hdr;
+string    sReason;
+
+if (PNG_clsCodec.PNG_TryReadHeader(arrCandidate, 0, arrCandidate.Length,
+                               out hdr, out sReason))
+{
+    if (hdr.PNGH_iWidth &lt;= 512 &amp;&amp; hdr.PNGH_iHeight &lt;= 512)
+    {
+        /* small enough to be worth decoding */
+    }
+}
+</code></pre>
+<p><strong>Write a 16-color dithered GIF:</strong></p>
+<pre><code class="language-csharp">GIFOPT_clsEncodeOptions opt;
+byte[]           arrGif;
+string           sReason;
+
+opt = GIF_clsCodec.GIF_DefaultEncodeOptions();
+opt.GIFOPT_iPaletteSize = 16;
+opt.GIFOPT_bDither      = true;
+
+if (!GIF_clsCodec.GIF_TryEncode(img, opt, out arrGif, out sReason))
+{
+    return(false);
+}
+</code></pre>
+<p><strong>Encode a JPEG at 4:2:0, handling an RGBA source:</strong></p>
+<pre><code class="language-csharp">JPEGOPT_clsEncodeOptions opt;
+IMG_clsBuffer       imgRgb;
+byte[]            arrJpeg;
+string            sReason;
+
+/* JPEG has no alpha and will not drop it silently, so ask explicitly. */
+if (img.IMG_iChannels == IMG_clsBuffer.IMG_CHANNELS_RGBA)
+{
+    if (!IMG_clsBuffer.IMG_TryConvertChannels(img, IMG_clsBuffer.IMG_CHANNELS_RGB,
+                                            out imgRgb, out sReason))
+    {
+        return(false);
+    }
+}
+else
+{
+    imgRgb = img;
+}
+
+opt = JPEG_clsCodec.JPEG_DefaultEncodeOptions();
+opt.JPEGOPT_iQuality     = 85;
+opt.JPEGOPT_iSubsampling = JPEG_clsCodec.JPEG_SUBSAMPLE_420;
+
+if (!JPEG_clsCodec.JPEG_TryEncode(imgRgb, opt, out arrJpeg, out sReason))
+{
+    return(false);
+}
+</code></pre>
+<hr />
+<h2 id="16-caller-supplied-buffers">16. Caller-supplied buffers</h2>
+<p><strong>Every operation that needs working memory has a form that takes the
+caller&rsquo;s buffers</strong>, so a hot path &ndash; a thumbnail renderer, a per-request
+handler &ndash; never allocates inside the library. The caller makes its buffers
+once, reuses them for every image, and grows one only when an image needs
+more. The names in the earlier sections are unchanged and behave exactly as
+before: each is now a <strong>cover</strong> that allocates what it needs and calls the
+buffer form below. Pick by need &ndash; the covers for convenience, the buffer
+forms where allocation matters.</p>
+<h3>16.1 The contract</h3>
+<ul>
+<li><strong>One buffer per argument.</strong> No workspace object: each buffer is its own
+  explicit argument, as a C function would take it.</li>
+<li><strong>The size needed OR LARGER.</strong> A buffer longer than the operation needs is
+  accepted, so one buffer can serve images of different sizes; every walk
+  counts what the operation needs (the picture&rsquo;s geometry, a stated length),
+  never the array&rsquo;s <code>.Length</code>. A shorter buffer is refused, with the reason.
+  <strong>The one exception is an encoded output whose size is known only once it
+  is written</strong> &ndash; zlib&rsquo;s deflate and the JPEG, QOI, BMP and GIF files: any capacity is taken,
+  the sizing function&rsquo;s figure always suffices, and an output that does not
+  fit is refused (never cut short), so the caller can retry larger.</li>
+<li><strong>A picture&rsquo;s SHAPE stays exact.</strong> An <code>IMG_clsBuffer</code> passed in must have
+  the width, height, channel count and depth the operation produces; its
+  sample array may be longer than <code>IMG_SampleCount</code> says. <code>IMG_TryValidate</code>
+  accepts such a picture.</li>
+<li><strong>The sizing functions say what to allocate.</strong> Each buffer form has one,
+  answering the size of every buffer it takes; allocate at least that.</li>
+<li><strong>Nothing is kept inside the library.</strong> A buffer set belongs to one caller
+  at a time; two threads each hold their own.</li>
+<li><strong>The PNG Work forms allocate nothing sized by the image.</strong>
+  <code>PNG_TryDecodeIntoWork</code> and <code>PNG_TryEncodeIntoWork</code> take every such buffer
+  from the caller &ndash; an interlaced (Adam7) file&rsquo;s pass buffer and stream, and
+  on encode the widened copy and a palette&rsquo;s indices when the options ask
+  for a shape other than the picture&rsquo;s own &ndash; leaving only small fixed-size
+  pieces (a palette&rsquo;s table, the chunk bodies) made inside. The older PNG
+  forms stay, as covers that make those buffers themselves and handle every
+  case as before.</li>
+</ul>
+<h3>16.2 zlib</h3>
+<pre><code class="language-csharp">long ZLIB_DeflateBound(int iLength);
+bool ZLIB_TryDeflateInto(byte[] arrData, int iOffset, int iLength, int iLevel,
+                         byte[] arrOut, int iOutOffset, int iOutCapacity,
+                         out int iWritten, out string sReason);
+bool ZLIB_TryInflateInto(byte[] arrData, int iOffset, int iLength,
+                         byte[] arrOut, int iOutOffset, int iOutCapacity,
+                         out int iWritten, out bool bOverflow, out string sReason);
+</code></pre>
+<pre><code class="language-c">int64_t ZLIB_DeflateBound(int iLength);
+int ZLIB_TryDeflateInto(IMG_strctBytes mbufData, int iOffset, int iLength, int iLevel,
+                        IMG_strctBytes mbufOut, int iOutOffset, int iOutCapacity,
+                        int *piWritten, char sReason[]);
+int ZLIB_TryInflateInto(IMG_strctBytes mbufData, int iOffset, int iLength,
+                        IMG_strctBytes mbufOut, int iOutOffset, int iOutCapacity,
+                        int *piWritten, int *pbOverflow, char sReason[]);
+/* C only: a reusable stream over one arena the caller sizes once. */
+int  ZLIB_StreamSizes(int iKind);
+int  ZLIB_TryOpenDeflater(ZLIB_strctStream *strmOut, IMG_strctBytes mbufArena, char sReason[]);
+int  ZLIB_TryOpenInflater(ZLIB_strctStream *strmOut, IMG_strctBytes mbufArena, char sReason[]);
+int  ZLIB_TryDeflateWith(ZLIB_strctStream *strmIo, IMG_strctBytes mbufData, int iOffset,
+                         int iLength, int iLevel, IMG_strctBytes mbufOut, int iOutOffset,
+                         int iOutCapacity, int *piWritten, char sReason[]);
+int  ZLIB_TryInflateWith(ZLIB_strctStream *strmIo, IMG_strctBytes mbufData, int iOffset,
+                         int iLength, IMG_strctBytes mbufOut, int iOutOffset,
+                         int iOutCapacity, int *piWritten, int *pbOverflow, char sReason[]);
+void ZLIB_CloseStream(ZLIB_strctStream *strmIo);
+</code></pre>
+<p><strong>C:</strong> the C wraps the vendored zlib 1.3.1, whose working memory zlib
+itself allocates per call in the Into forms; a caller that compresses or
+inflates repeatedly opens a stream over an arena it sizes once
+(<code>ZLIB_StreamSizes</code>), and each <code>...With</code> call resets and reuses it, zlib
+then allocating nothing. The streams&rsquo; bytes are the Into forms&rsquo; own.</p>
+<p><code>ZLIB_DeflateBound</code> is the largest complete stream <code>ZLIB_TryDeflateInto</code> can
+make from <code>iLength</code> bytes; a buffer that size always holds it. A stream that
+would not fit <code>iOutCapacity</code> is a refusal, never a short success. Its working
+storage, like the inflate&rsquo;s, is made once per thread and reused.
+<code>ZLIB_TryInflateInto</code> sets <code>bOverflow</code> when the output would pass
+<code>iOutCapacity</code>, so a caller can grow and retry; <code>ZLIB_TryInflate</code>, the cover,
+does exactly that, doubling up to its <code>iMaxOutput</code> limit (the decompression-
+bomb refusal). <code>ZLIB_TryInflateInto</code>&rsquo;s working storage &ndash; the 32 KB window and
+the code tables, about 39 KB &ndash; is made the first time a thread inflates and
+reused after (<code>[ThreadStatic]</code>), so in steady use it allocates nothing.</p>
+<h3>16.3 PNG decode</h3>
+<pre><code class="language-csharp">bool PNG_TryMeasureDecode(byte[] arrData, int iOffset, int iLength,
+                          out int iWidth, out int iHeight, out int iChannels,
+                          out int iBitsPerSample, out int iIdatBytes,
+                          out int iRawBytes, out int iStageSamples, out string sReason);
+bool PNG_TryDecodeInto(byte[] arrData, int iOffset, int iLength,
+                       byte[] arrIdat, byte[] arrRaw, byte[] arrStage8,
+                       ushort[] arrStage16, IMG_clsBuffer imgOut, out string sReason);
+bool PNG_TryMeasureDecodeWork(byte[] arrData, int iOffset, int iLength,
+                              out int iWidth, out int iHeight, out int iChannels,
+                              out int iBitsPerSample, out int iIdatBytes,
+                              out int iRawBytes, out int iStageSamples,
+                              out int iWorkBytes, out int iPassSamples, out string sReason);
+bool PNG_TryDecodeIntoWork(byte[] arrData, int iOffset, int iLength,
+                           byte[] arrIdat, byte[] arrRaw, byte[] arrStage8,
+                           ushort[] arrStage16, byte[] arrWork, byte[] arrPass8,
+                           ushort[] arrPass16, IMG_clsBuffer imgOut, out string sReason);
+bool PNG_TryReadChunkBodyInto(BYTER_clsReader brIo, byte[] arrData, int iOffset,
+                              uint uLength, uint uType,
+                              byte[] arrOut, int iOutOffset, out string sReason);
+</code></pre>
+<pre><code class="language-c">int PNG_TryMeasureDecode(IMG_strctBytes mbufData, int iOffset, int iLength,
+                         int *piWidth, int *piHeight, int *piChannels,
+                         int *piBitsPerSample, int *piIdatBytes, int *piRawBytes,
+                         int *piStageSamples, char sReason[]);
+int PNG_TryDecodeInto(IMG_strctBytes mbufData, int iOffset, int iLength,
+                      IMG_strctBytes mbufIdat, IMG_strctBytes mbufRaw,
+                      IMG_strctBytes mbufStage8, IMG_strctUShorts mbufStage16,
+                      IMG_strctBuffer *imgOut, char sReason[]);
+int PNG_TryMeasureDecodeWork(IMG_strctBytes mbufData, int iOffset, int iLength,
+                             int *piWidth, int *piHeight, int *piChannels,
+                             int *piBitsPerSample, int *piIdatBytes, int *piRawBytes,
+                             int *piStageSamples, int *piWorkBytes, int *piPassSamples,
+                             char sReason[]);
+int PNG_TryDecodeIntoWork(IMG_strctBytes mbufData, int iOffset, int iLength,
+                          IMG_strctBytes mbufIdat, IMG_strctBytes mbufRaw,
+                          IMG_strctBytes mbufStage8, IMG_strctUShorts mbufStage16,
+                          IMG_strctBytes mbufWork, IMG_strctBytes mbufPass8,
+                          IMG_strctUShorts mbufPass16, IMG_strctBuffer *imgOut,
+                          char sReason[]);
+int PNG_TryReadChunkBodyInto(BYTER_strctReader *brIo, IMG_strctBytes mbufData, int iOffset,
+                             uint32_t uLength, uint32_t uType, IMG_strctBytes mbufOut,
+                             int iOutOffset, char sReason[]);
+</code></pre>
+<p><code>PNG_TryMeasureDecode</code> reads the header and walks the chunks without
+decoding: the picture&rsquo;s shape, the joined IDAT&rsquo;s bytes, the inflated raw scan
+lines&rsquo; bytes, and the staging samples a palette or a low bit depth needs.
+<code>PNG_TryDecodeInto</code> then decodes into the caller&rsquo;s IDAT, raw and staging
+buffers and the caller&rsquo;s picture (its shape from the measure), making the
+unfilter&rsquo;s two-row workspace and an interlaced file&rsquo;s pass buffer itself.
+<code>PNG_TryMeasureDecodeWork</code> and <code>PNG_TryDecodeIntoWork</code> are the same pair with
+those two buffers the caller&rsquo;s too: the measure adds the workspace&rsquo;s bytes and
+the pass buffer&rsquo;s samples (8- or 16-bit by the depth, 0 for a file that is not
+interlaced), and the Work form allocates nothing image-sized, interlaced or
+not. The IDAT
+chunks are joined straight into <code>arrIdat</code>. <code>PNG_TryReadChunkBodyInto</code> is the
+chunk reader&rsquo;s buffer form (a chunk&rsquo;s body copied into the caller&rsquo;s array,
+its CRC checked).</p>
+<h3>16.4 PNG encode</h3>
+<pre><code class="language-csharp">bool PNG_TryEncodeSizes(IMG_clsBuffer imgIn, PNGOPT_clsEncodeOptions optIn,
+                        out int iFilteredBytes, out int iRowBytes,
+                        out int iZlibBytes, out int iFileBytes, out string sReason);
+bool PNG_TryEncodeSizesWork(IMG_clsBuffer imgIn, PNGOPT_clsEncodeOptions optIn,
+                            out int iFilteredBytes, out int iRowBytes,
+                            out int iZlibBytes, out int iFileBytes,
+                            out int iWideSamples, out int iIndexBytes,
+                            out int iPassSamples, out string sReason);
+bool PNG_TryEncodeIntoWork(IMG_clsBuffer imgIn, PNGOPT_clsEncodeOptions optIn,
+                           byte[] arrFiltered, byte[] arrRow, byte[] arrPrev,
+                           byte[] arrAttempt, byte[] arrZlib,
+                           byte[] arrWide8, ushort[] arrWide16, byte[] arrIndices,
+                           byte[] arrPass8, ushort[] arrPass16, byte[] arrFile,
+                           int iOutOffset, int iOutCapacity,
+                           out int iFileLength, out string sReason);
+bool PNG_TryEncodeIntoWindow(IMG_clsBuffer imgIn, PNGOPT_clsEncodeOptions optIn,
+                             byte[] arrFiltered, byte[] arrRow, byte[] arrPrev,
+                             byte[] arrAttempt, byte[] arrZlib, byte[] arrFile,
+                             int iOutOffset, int iOutCapacity,
+                             out int iFileLength, out string sReason);
+bool PNG_TryEncodeInto(IMG_clsBuffer imgIn, PNGOPT_clsEncodeOptions optIn,
+                       byte[] arrFiltered, byte[] arrRow, byte[] arrPrev,
+                       byte[] arrAttempt, byte[] arrZlib, byte[] arrFile,
+                       out int iFileLength, out string sReason);
+</code></pre>
+<pre><code class="language-c">int PNG_TryEncodeSizes(const IMG_strctBuffer *imgIn, const PNGOPT_strctEncodeOptions *optIn,
+                       int *piFilteredBytes, int *piRowBytes, int *piZlibBytes,
+                       int *piFileBytes, char sReason[]);
+int PNG_TryEncodeSizesWork(const IMG_strctBuffer *imgIn, const PNGOPT_strctEncodeOptions *optIn,
+                           int *piFilteredBytes, int *piRowBytes, int *piZlibBytes,
+                           int *piFileBytes, int *piWideSamples, int *piIndexBytes,
+                           int *piPassSamples, char sReason[]);
+int PNG_TryEncodeIntoWork(const IMG_strctBuffer *imgIn, const PNGOPT_strctEncodeOptions *optIn,
+                          IMG_strctBytes mbufFiltered, IMG_strctBytes mbufRow,
+                          IMG_strctBytes mbufPrev, IMG_strctBytes mbufAttempt,
+                          IMG_strctBytes mbufZlib, IMG_strctBytes mbufWide8,
+                          IMG_strctUShorts mbufWide16, IMG_strctBytes mbufIndices,
+                          IMG_strctBytes mbufPass8, IMG_strctUShorts mbufPass16,
+                          IMG_strctBytes mbufFile, int iOutOffset, int iOutCapacity,
+                          int *piFileLength, char sReason[]);
+/* The C# PNG_TryEncodeIntoWindow's twin; the C# PNG_TryEncodeInto has none. */
+int PNG_TryEncodeInto(const IMG_strctBuffer *imgIn, const PNGOPT_strctEncodeOptions *optIn,
+                      IMG_strctBytes mbufFiltered, IMG_strctBytes mbufRow,
+                      IMG_strctBytes mbufPrev, IMG_strctBytes mbufAttempt,
+                      IMG_strctBytes mbufZlib, IMG_strctBytes mbufFile,
+                      int iOutOffset, int iOutCapacity, int *piFileLength,
+                      char sReason[]);
+</code></pre>
+<p><code>PNG_TryEncodeSizes</code> gives UPPER BOUNDS without building a palette: the
+filtered stream (which also holds an interlaced file&rsquo;s Adam7 stream), one row,
+the zlib stream (<code>ZLIB_DeflateBound</code> of the filtered stream) and the whole
+file. <code>PNG_TryEncodeSizesWork</code> gives those four and three more, each 0 when
+the request does not need it: the widened copy&rsquo;s samples (8- or 16-bit by the
+picture&rsquo;s depth) when the options widen the picture, the index bytes (one a
+pixel) for a palettised file, and the largest Adam7 pass&rsquo;s samples (8-bit for
+a palette) for an interlaced one.</p>
+<p><code>PNG_TryEncodeIntoWork</code> filters into <code>arrFiltered</code> (using <code>arrRow</code>, <code>arrPrev</code>
+and <code>arrAttempt</code> &ndash; the last holds the five filter attempts a row tries) &ndash;
+for an interlaced file, the seven passes end to end, each gathered into the
+pass array &ndash; deflates into <code>arrZlib</code>, and writes the finished file into the
+caller&rsquo;s OUTPUT WINDOW &ndash; <code>iOutCapacity</code> bytes of <code>arrFile</code> from
+<code>iOutOffset</code>, the C library&rsquo;s arguments in the C&rsquo;s order &ndash; its length from
+there in <code>iFileLength</code>; the file&rsquo;s exact size is checked against the window
+before the first byte is written, and a window that does not lie inside
+<code>arrFile</code> is refused. A widening is written into the wide array and a
+palette&rsquo;s indices into <code>arrIndices</code>; an array the request does not need may
+be null, and one it needs, null or short, is refused with the size it needs.
+Nothing sized by the picture is allocated.</p>
+<p><code>PNG_TryEncodeIntoWindow</code> is the same encode under its existing signature,
+the cover that makes the widened copy, the indices and an interlaced file&rsquo;s
+stream and pass itself. It is the form the C library names
+<code>PNG_TryEncodeInto</code>. In C# that name was already in use, so it stays, with
+the signature it always had, as the cover over the whole of <code>arrFile</code> from
+index 0.</p>
+<h3>16.5 JPEG encode</h3>
+<pre><code class="language-csharp">bool JPEG_TryEncodeSizes(IMG_clsBuffer imgIn, JPEGOPT_clsEncodeOptions optIn,
+                         out int iPlaneBytes, out int iChromaBytes,
+                         out int iOutputBytes, out string sReason);
+bool JPEG_TryEncodeIntoWindow(IMG_clsBuffer imgIn, JPEGOPT_clsEncodeOptions optIn,
+                              byte[] arrFullY, byte[] arrFullCb, byte[] arrFullCr,
+                              byte[] arrCb, byte[] arrCr, byte[] arrOut, int iOutOffset,
+                              int iOutCapacity, out int iOutLength, out bool bOverflow,
+                              out string sReason);
+bool JPEG_TryEncodeInto(IMG_clsBuffer imgIn, JPEGOPT_clsEncodeOptions optIn,
+                        byte[] arrFullY, byte[] arrFullCb, byte[] arrFullCr,
+                        byte[] arrCb, byte[] arrCr, byte[] arrOut,
+                        out int iOutLength, out bool bOverflow, out string sReason);
+</code></pre>
+<pre><code class="language-c">int JPEG_TryEncodeSizes(const IMG_strctBuffer *imgIn, const JPEGOPT_strctEncodeOptions *optIn,
+                        int *piPlaneBytesOut, int *piChromaBytesOut, int *piOutputBytesOut,
+                        char sReason[]);
+/* The C# JPEG_TryEncodeIntoWindow's twin; the C# JPEG_TryEncodeInto has none. */
+int JPEG_TryEncodeInto(const IMG_strctBuffer *imgIn, const JPEGOPT_strctEncodeOptions *optIn,
+                       IMG_strctBytes mbufFullY, IMG_strctBytes mbufFullCb,
+                       IMG_strctBytes mbufFullCr, IMG_strctBytes mbufCb, IMG_strctBytes mbufCr,
+                       IMG_strctBytes mbufOut, int iOutOffset, int iOutCapacity,
+                       int *piOutLengthOut, int *pbOverflowOut, char sReason[]);
+</code></pre>
+<p><code>JPEG_TryEncodeSizes</code> gives each full color plane&rsquo;s size (0 for grayscale,
+whose samples are its luma plane), each reduced chroma plane&rsquo;s (0 unless
+subsampled) and an output size that is a PROVABLE BOUND, not an estimate:
+<code>JPEG_ENCODE_HEADER_BOUND</code> plus <code>JPEG_ENCODE_BLOCK_BOUND</code> bytes for every 8 x 8
+block &ndash; at most 64 symbols of at most 16 code and 11 magnitude bits, doubled
+for the zero byte stuffed after every <code>0xFF</code>. An image whose bound would pass
+the largest array is refused. <code>JPEG_TryEncodeIntoWindow</code> builds the planes in
+the caller&rsquo;s buffers (each the size stated or larger; an unused one may be
+null) and writes the file into the caller&rsquo;s OUTPUT WINDOW &ndash; <code>iOutCapacity</code>
+bytes of <code>arrOut</code> from <code>iOutOffset</code>, the C library&rsquo;s arguments in the C&rsquo;s
+order &ndash; its length from there in <code>iOutLength</code>, through a byte writer that
+never grows and touches nothing outside the window
+(<code>BYTEW_clsWriter.BYTEW_OverWindow</code>; <code>BYTEW_OverBuffer</code> is the same writer
+over a whole array). A window that does not lie inside <code>arrOut</code> is refused.
+It is the form the C library names <code>JPEG_TryEncodeInto</code>. In C# that name was
+already in use, so it stays, with the signature it always had, as the cover
+over the whole of <code>arrOut</code> from index 0.</p>
+<p><strong>The output buffer may be any size</strong>, as for <code>ZLIB_TryDeflateInto</code>: an
+encoded file&rsquo;s size is not known until it is encoded, so one of the bound
+always holds it and a smaller one holds it when it fits. A file that does not
+fit is a refusal with <code>bOverflow</code> set &ndash; never a short success &ndash; so a caller
+can retry larger. <code>JPEG_TryEncode</code>, the cover, does exactly that: a first
+buffer of the header bound plus 64 bytes a block, then, only if the file
+outgrows it, one of the full bound. The scaled quantisation tables and a
+block&rsquo;s work arrays (a few hundred bytes) are still made per call.</p>
+<h3>16.6 QOI decode and encode</h3>
+<pre><code class="language-csharp">bool QOI_TryMeasureDecode(byte[] arrData, int iOffset, int iLength,
+                          out int iWidth, out int iHeight, out int iChannels,
+                          out string sReason);
+bool QOI_TryDecodeInto(byte[] arrData, int iOffset, int iLength,
+                       IMG_clsBuffer imgOut, out string sReason);
+bool QOI_TryEncodeSizes(IMG_clsBuffer imgIn, out int iOutputBytes, out string sReason);
+bool QOI_TryEncodeInto(IMG_clsBuffer imgIn, QOIOPT_clsEncodeOptions optIn, byte[] arrOut,
+                       int iOutOffset, int iOutCapacity, out int iOutLength,
+                       out bool bOverflow, out string sReason);
+</code></pre>
+<pre><code class="language-c">int QOI_TryMeasureDecode(IMG_strctBytes mbufData, int iOffset, int iLength,
+                         int *piWidth, int *piHeight, int *piChannels, char sReason[]);
+int QOI_TryDecodeInto(IMG_strctBytes mbufData, int iOffset, int iLength,
+                      IMG_strctBuffer *imgOut, char sReason[]);
+int QOI_TryEncodeSizes(const IMG_strctBuffer *imgIn, int *piOutputBytes, char sReason[]);
+int QOI_TryEncodeInto(const IMG_strctBuffer *imgIn, const QOIOPT_strctEncodeOptions *optIn,
+                      IMG_strctBytes mbufOut, int iOutOffset, int iOutCapacity,
+                      int *piWritten, int *pbOverflow, char sReason[]);
+</code></pre>
+<p><code>QOI_TryMeasureDecode</code> checks the header and the end marker and gives the
+picture&rsquo;s shape &ndash; always 8-bit, 3 or 4 channels &ndash; making every refusal the
+decode makes before its first chunk. <code>QOI_TryDecodeInto</code> decodes into the
+caller&rsquo;s picture of exactly that shape. <code>QOI_TryEncodeSizes</code> makes the
+encoder&rsquo;s refusals and gives the worst-case file: every pixel a literal chunk,
+plus the header and the end marker. <code>QOI_TryEncodeInto</code> writes the file into
+the output window, as JPEG&rsquo;s does; any capacity is taken, the stated size always
+suffices, and a file that does not fit is refused with <code>bOverflow</code> set. One-
+and two-channel pictures are widened to an RGB and an RGBA file a pixel at a
+time, with no converted copy. The format&rsquo;s 64-entry running index is made per
+call, in both directions.</p>
+<h3>16.7 Channel conversion</h3>
+<pre><code class="language-csharp">bool IMG_TryConvertChannelsSizes(IMG_clsBuffer imgIn, int iNewChannels,
+                                 out int iSamples, out string sReason);
+bool IMG_TryConvertChannelsInto(IMG_clsBuffer imgIn, IMG_clsBuffer imgOut,
+                                out string sReason);
+</code></pre>
+<pre><code class="language-c">int IMG_TryConvertChannelsSizes(const IMG_strctBuffer *imgIn, int iNewChannels,
+                                int *piSamplesOut, char sReason[]);
+int IMG_TryConvertChannelsInto(const IMG_strctBuffer *imgIn, IMG_strctBuffer *imgIo,
+                               char sReason[]);
+</code></pre>
+<p><strong>C:</strong> the two pictures&rsquo; sample arrays must not overlap even in part, and an
+overlap is refused (C pointers can overlap where C# arrays cannot; the C#
+refuses the same array object).</p>
+<p><code>IMG_TryConvertChannelsSizes</code> makes <code>IMG_TryConvertChannels</code>&rsquo; refusals and
+gives the converted picture&rsquo;s sample count. <code>IMG_TryConvertChannelsInto</code>
+converts into the caller&rsquo;s picture: its width, height and depth the source&rsquo;s,
+its channel count the target, its array that many samples or more (only those
+are written). The destination&rsquo;s array must not be the source&rsquo;s own &ndash; widening
+would overwrite samples still to be read &ndash; and that is refused.</p>
+<h3>16.8 BMP decode</h3>
+<pre><code class="language-csharp">bool BMP_TryMeasureDecode(byte[] arrData, int iOffset, int iLength,
+                          out int iWidth, out int iHeight, out int iChannels,
+                          out string sReason);
+bool BMP_TryDecodeInto(byte[] arrData, int iOffset, int iLength,
+                       byte[] arrPalette, IMG_clsBuffer imgOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">int BMP_TryMeasureDecode(IMG_strctBytes mbufData, int iOffset, int iLength,
+                         int *piWidth, int *piHeight, int *piChannels, char sReason[]);
+int BMP_TryDecodeInto(IMG_strctBytes mbufData, int iOffset, int iLength,
+                      IMG_strctBytes mbufPalette, IMG_strctBuffer *imgOut, char sReason[]);
+</code></pre>
+<p><code>BMP_TryMeasureDecode</code> reads the headers and gives the picture&rsquo;s shape (8-bit,
+3 or 4 channels by the decoder&rsquo;s alpha-mask rule), making the decode&rsquo;s header
+refusals. <code>BMP_TryDecodeInto</code> decodes into the caller&rsquo;s picture of exactly
+that shape, using the caller&rsquo;s palette table &ndash; <code>BMP_DECODE_PALETTE_BYTES</code> or
+longer, needed only for a palettised file (1, 4 or 8 bits, RLE included), so
+it may be null for the direct depths.</p>
+<h3>16.9 BMP encode</h3>
+<pre><code class="language-csharp">bool BMP_TryEncodeSizes(IMG_clsBuffer imgIn, BMPOPT_clsEncodeOptions optIn,
+                        out int iOutputBytes, out int iIndexBytes, out string sReason);
+bool BMP_TryEncodeInto(IMG_clsBuffer imgIn, BMPOPT_clsEncodeOptions optIn,
+                       byte[] arrPalette, byte[] arrIndices, int[] aiMap,
+                       byte[] arrOut, int iOutOffset, int iOutCapacity,
+                       out int iOutLength, out bool bOverflow, out string sReason);
+</code></pre>
+<pre><code class="language-c">int BMP_TryEncodeSizes(const IMG_strctBuffer *imgIn, const BMPOPT_strctEncodeOptions *optIn,
+                       int *piOutputBytes, int *piIndexBytes, char sReason[]);
+int BMP_TryEncodeInto(const IMG_strctBuffer *imgIn, const BMPOPT_strctEncodeOptions *optIn,
+                      IMG_strctBytes mbufPalette, IMG_strctBytes mbufIndices,
+                      IMG_strctInts mbufMap, IMG_strctBytes mbufOut, int iOutOffset,
+                      int iOutCapacity, int *piWritten, int *pbOverflow, char sReason[]);
+</code></pre>
+<p><code>BMP_TryEncodeSizes</code> makes the encoder&rsquo;s refusals and gives the file&rsquo;s size &ndash;
+EXACT at 24 and 32 bits, which do not compress, and a BOUND at 4 and 8 bits:
+the headers, the whole palette and the pixel data at its largest (the padded
+index rows, or an RLE stream at two bytes a pixel plus each row&rsquo;s end-of-line
+and the end-of-bitmap) &ndash; and the index scratch a palettised file needs (a
+byte a pixel; 0 at 24 and 32 bits). <code>BMP_TryEncodeInto</code> writes the file into
+the output window, as JPEG&rsquo;s and QOI&rsquo;s do; any capacity is taken, the stated size
+always suffices, and a file that does not fit is refused with <code>bOverflow</code> set.
+One- to three-channel pictures are widened a pixel at a time, with no
+converted copy. A palettised file&rsquo;s exact palette is numbered into the
+caller&rsquo;s tables &ndash; <code>arrPalette</code> (<code>BMP_ENCODE_PALETTE_BYTES</code>), <code>arrIndices</code>
+(the index scratch) and <code>aiMap</code> (<code>BMP_ENCODE_MAP_INTS</code>, the color lookup),
+each that size or longer and each allowed to be null at 24 and 32 bits; a
+picture with more colors than the depth can name is refused, never quantised.</p>
+<h3>16.10 GIF decode</h3>
+<pre><code class="language-csharp">bool GIF_TryMeasureDecode(byte[] arrData, int iOffset, int iLength,
+                          out int iWidth, out int iHeight, out string sReason);
+bool GIF_TryDecodeInto(byte[] arrData, int iOffset, int iLength,
+                       byte[] arrHistory, byte[] arrRestore,
+                       byte[] arrGlobalPalette, byte[] arrLocalPalette,
+                       short[] arrCodePrefix, byte[] arrCodeFirst,
+                       byte[] arrCodeSuffix, byte[] arrEmitStack,
+                       IMG_clsBuffer imgOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">int GIF_TryMeasureDecode(IMG_strctBytes mbufData, int iOffset, int iLength,
+                         int *piWidth, int *piHeight, char sReason[]);
+int GIF_TryDecodeInto(IMG_strctBytes mbufData, int iOffset, int iLength,
+                      IMG_strctBytes mbufHistory, IMG_strctBytes mbufRestore,
+                      IMG_strctBytes mbufGlobalPalette, IMG_strctBytes mbufLocalPalette,
+                      IMG_strctShorts mbufCodePrefix, IMG_strctBytes mbufCodeFirst,
+                      IMG_strctBytes mbufCodeSuffix, IMG_strctBytes mbufEmitStack,
+                      IMG_strctBuffer *imgOut, char sReason[]);
+</code></pre>
+<p><code>GIF_TryMeasureDecode</code> reads the header and gives the logical screen&rsquo;s size,
+making the decode&rsquo;s header refusals and its canvas-size refusal; the picture
+is always that size, 4 channels, 8 bits. <code>GIF_TryDecodeInto</code> draws the first
+frame straight into the caller&rsquo;s picture &ndash; the picture IS the canvas, so its
+shape is exact and only the screen&rsquo;s extent of its array is cleared and drawn.
+The rest is the decode&rsquo;s working memory, in the C library&rsquo;s order, one
+argument per table: the history (a byte a pixel), disposal 3&rsquo;s restore buffer
+(the canvas&rsquo;s bytes), the global and local color tables
+(<code>GIF_DECODE_PALETTE_BYTES</code> each, cleared first) and the four LZW dictionary
+tables (<code>GIF_LZW_MAX_CODES</code> entries each). Each may be longer; <code>arrRestore</code> may be
+null, and then a frame asking for disposal 3 makes its own snapshot &ndash; the one
+allocation the Into can make. On a refusal after the header the picture&rsquo;s
+samples are unspecified.</p>
+<pre><code class="language-csharp">bool GIF_TryMeasureDecodeFrames(byte[] arrData, int iOffset, int iLength,
+                                out int iWidth, out int iHeight, out int iFrames,
+                                out string sReason);
+bool GIF_TryDecodeFramesInto(byte[] arrData, int iOffset, int iLength,
+                             byte[] arrCanvas, byte[] arrHistory,
+                             byte[] arrRestore, byte[] arrGlobalPalette,
+                             byte[] arrLocalPalette, short[] arrCodePrefix,
+                             byte[] arrCodeFirst, byte[] arrCodeSuffix,
+                             byte[] arrEmitStack, FRM_clsFrameSet frmOut,
+                             out string sReason);
+</code></pre>
+<pre><code class="language-c">int GIF_TryMeasureDecodeFrames(IMG_strctBytes mbufData, int iOffset, int iLength,
+                               int *piWidth, int *piHeight, int *piFrames, char sReason[]);
+int GIF_TryDecodeFramesInto(IMG_strctBytes mbufData, int iOffset, int iLength,
+                            IMG_strctBytes mbufCanvas, IMG_strctBytes mbufHistory,
+                            IMG_strctBytes mbufRestore, IMG_strctBytes mbufGlobalPalette,
+                            IMG_strctBytes mbufLocalPalette, IMG_strctShorts mbufCodePrefix,
+                            IMG_strctBytes mbufCodeFirst, IMG_strctBytes mbufCodeSuffix,
+                            IMG_strctBytes mbufEmitStack, FRM_strctFrameSet *frmIo,
+                            char sReason[]);
+</code></pre>
+<p><code>GIF_TryMeasureDecodeFrames</code> walks the blocks without decoding &ndash; the frame
+decode&rsquo;s own dispatch, each raster skipped &ndash; and gives the screen&rsquo;s size and
+the frame count, making the walk&rsquo;s refusals and the frame-count limit
+(<code>FRM_clsFrameSet.FRM_MAX_FRAMES</code>) before any picture exists.
+<code>GIF_TryDecodeFramesInto</code> draws every frame on the caller&rsquo;s canvas (the
+screen&rsquo;s bytes or more) and copies each, as it completes, into the caller&rsquo;s
+frame set: exactly that many pictures, each exactly the screen, RGBA at 8
+bits, and a delay array at least that long; the delays and the loop count are
+written into the set, and a file with more or fewer frames than the set&rsquo;s
+pictures is refused. The other buffers are <code>GIF_TryDecodeInto</code>&rsquo;s.</p>
+<h3>16.11 GIF encode</h3>
+<pre><code class="language-csharp">bool GIF_TryEncodeSizes(IMG_clsBuffer imgIn, GIFOPT_clsEncodeOptions optIn,
+                        out int iOutputBytes, out int iIndexBytes, out int iRgbaBytes,
+                        out int iScratchBytes, out int iWorkInts, out string sReason);
+bool GIF_TryEncodeInto(IMG_clsBuffer imgIn, GIFOPT_clsEncodeOptions optIn, byte[] arrRgba,
+                       byte[] arrIndices, byte[] arrScratch, int[] aiWork,
+                       GIFT_clsEncodeTables tblsIo, int[] aiSeen, int[] aiDictionary,
+                       int[] aiSearch, byte[] arrOut, int iOutOffset, int iOutCapacity,
+                       out int iOutLength, out bool bOverflow, out string sReason);
+GIFT_clsEncodeTables GIFT_clsEncodeTables.GIFT_Create();
+</code></pre>
+<pre><code class="language-c">int GIF_TryEncodeSizes(const IMG_strctBuffer *imgIn, const GIFOPT_strctEncodeOptions *optIn,
+                       int *piOutputBytes, int *piIndexBytes, int *piRgbaBytes,
+                       int *piScratchBytes, int *piWorkInts, char sReason[]);
+int GIF_TryEncodeInto(const IMG_strctBuffer *imgIn, const GIFOPT_strctEncodeOptions *optIn,
+                      IMG_strctBytes mbufRgba, IMG_strctBytes mbufIndices,
+                      IMG_strctBytes mbufScratch, IMG_strctInts mbufWork,
+                      IMG_strctBytes mbufTables, GIF_strctEntries mbufSeen,
+                      GIF_strctEntries mbufDictionary, IMG_strctInts mbufSearch,
+                      IMG_strctBytes mbufOut, int iOutOffset, int iOutCapacity,
+                      int *piWritten, int *pbOverflow, char sReason[]);
+</code></pre>
+<p>Both take the C library&rsquo;s arguments in its order. <code>GIF_TryEncodeSizes</code> makes
+the encoder&rsquo;s refusals and gives a PROVABLE output bound (every pixel a 12-bit
+code, a clear code per dictionary refill, a length byte per 255 data bytes,
+and the fixed blocks), the index array (a byte a pixel), the widened copy a 1-
+to 3-channel source needs (0 for RGBA), and the quantiser&rsquo;s scratch (four
+bytes a pixel) and error buffer (four ints a pixel, dithering only) &ndash; both 0
+when the picture&rsquo;s colors fit the table exactly, which it counts.
+<code>GIF_TryEncodeInto</code> writes the file into <code>arrOut</code>&rsquo;s window, from <code>iOutOffset</code>
+for at most <code>iOutCapacity</code> bytes, touching nothing outside it; as for JPEG,
+QOI and BMP, any capacity is taken, the bound always suffices, and a file that
+does not fit is refused with <code>bOverflow</code> set; a window outside the array is
+refused. <code>arrScratch</code> and <code>aiWork</code> are needed only when the sizes said so.
+The small fixed tables follow, each null to use the calling thread&rsquo;s own
+(made on its first encode and reused after): <code>tblsIo</code>, a reusable
+<code>GIFT_clsEncodeTables</code> holding the wire-form color table (768 bytes), the
+quantiser&rsquo;s palette record (<code>GIFQ_clsQuantPalette</code>, its five 256-byte
+vectors) and the LZW pending sub-block (255 bytes) &ndash; the C&rsquo;s one
+<code>mbufTables</code>, an object here because a C# array cannot view part of another
+and the palette&rsquo;s vectors are public fields; <code>aiSeen</code>, the exact palette&rsquo;s
+colors-seen map (<code>GIF_EXACT_SEEN_INTS</code>); <code>aiDictionary</code>, the LZW string table
+(<code>GIF_DICTIONARY_INTS</code>); and <code>aiSearch</code>, the quantiser&rsquo;s lookup stack
+(<code>GIF_QUANT_SEARCH_INTS</code>, the node numbers then the distances). A caller that
+passes its own allocates nothing per call. One encode at a time per tables
+object.</p>
+<p><strong>C:</strong> <code>mbufTables</code> is one byte buffer of <code>GIF_ENCODE_TABLE_BYTES</code> holding the
+same three tables end to end (the wire-form table, the palette&rsquo;s five
+vectors, the pending sub-block); <code>mbufSeen</code> and <code>mbufDictionary</code> are
+<code>GIF_strctEntries</code> of <code>GIF_EXACT_SEEN_ENTRIES</code> and <code>GIF_DICTIONARY_SLOTS</code>
+entries (the C# counts the same maps in ints, two a slot); none may be null.</p>
+<p>The helpers have buffer forms of their own, also in the C&rsquo;s order:
+<code>GIF_TryBuildExactPaletteInto</code> (the caller&rsquo;s table, indices and seen-map, with
+<code>bTooMany</code> saying when the colors do not fit), <code>GIF_TryQuantiseToPaletteInto</code>
+(table, indices, scratch, error buffer, palette record, lookup stack),
+<code>GIF_TryBuildQuantPaletteInto</code> (the caller&rsquo;s palette record, its vectors kept
+and cleared when long enough), <code>GIF_QuantiseDitherInto</code> (the indices, then
+the error buffer), <code>GIF_TryFillQuantTable</code> (the table into the caller&rsquo;s
+array) and <code>GIF_TryEncodeLzwRasterInto</code> (the caller&rsquo;s pending sub-block and
+string table). A palette record&rsquo;s lookup stack may be one shared array: its
+<code>GIFQ_iSearchNodeBase</code> and <code>GIFQ_iSearchDistBase</code> say where each half starts.</p>
+<p>The animation encoder has the same pair, <code>GIF_TryEncodeFrames</code> its cover:</p>
+<pre><code class="language-csharp">bool GIF_TryEncodeFramesSizes(FRM_clsFrameSet frmIn, GIFOPT_clsEncodeOptions optIn,
+                              out int iOutputBytes, out int iStackBytes, out int iIndexBytes,
+                              out int iScratchBytes, out int iWorkInts, out int iFrameBytes,
+                              out string sReason);
+bool GIF_TryEncodeFramesInto(FRM_clsFrameSet frmIn, GIFOPT_clsEncodeOptions optIn,
+                             byte[] arrStack, byte[] arrIndices, byte[] arrScratch, int[] aiWork,
+                             byte[] arrCrop, byte[] arrSourceA, byte[] arrSourceB,
+                             GIFT_clsEncodeTables tblsIo, int[] aiSeen, int[] aiDictionary,
+                             int[] aiSearch, byte[] arrOut, int iOutOffset, int iOutCapacity,
+                             out int iOutLength, out bool bOverflow, out string sReason);
+</code></pre>
+<pre><code class="language-c">int GIF_TryEncodeFramesSizes(const FRM_strctFrameSet *frmIn, const GIFOPT_strctEncodeOptions *optIn,
+                             int *piOutputBytes, int *piStackBytes, int *piIndexBytes,
+                             int *piScratchBytes, int *piWorkInts, int *piFrameBytes,
+                             char sReason[]);
+int GIF_TryEncodeFramesInto(const FRM_strctFrameSet *frmIn, const GIFOPT_strctEncodeOptions *optIn,
+                            IMG_strctBytes mbufStack, IMG_strctBytes mbufIndices,
+                            uint8_t *ppRows[], int iRowsLength, IMG_strctBytes mbufScratch,
+                            IMG_strctInts mbufWork, uint8_t arrCrop[], uint8_t arrSourceA[],
+                            uint8_t arrSourceB[], int iFrameLength, IMG_strctBytes mbufTables,
+                            GIF_strctEntries mbufSeen, GIF_strctEntries mbufDictionary,
+                            IMG_strctInts mbufSearch, IMG_strctBytes mbufOut, int iOutOffset,
+                            int iOutCapacity, int *piWritten, int *pbOverflow, char sReason[]);
+</code></pre>
+<p>The sizes are the output bound, the stack (every frame&rsquo;s RGBA end to end),
+the index buffer (every frame&rsquo;s indices in ONE array, frame i at i x pixels &ndash;
+the C passes row pointers into one buffer; a C# array cannot be a view), the
+quantiser&rsquo;s scratch and ONE frame&rsquo;s error ints (0 when every color fits), and
+one frame&rsquo;s bytes, which the crop and each previous-frame copy take. The small
+tables, the window and the overflow answer are as for the still encoder. Its
+helpers: <code>GIF_TryStackFramesInto</code>, <code>GIF_TryQuantiseFramesInto</code> (table, the
+shared index buffer, scratch, one frame&rsquo;s ints, palette record, lookup stack),
+<code>GIF_TryWriteOneFrameInto</code> (one frame&rsquo;s indices at a base in its buffer, the
+caller&rsquo;s crop, pending sub-block and string table) and <code>GIF_TryCropIndicesInto</code>.</p>
+<p><strong>C:</strong> the index buffer comes with <code>ppRows</code>, one row pointer a frame
+(<code>iRowsLength</code> of them, at least the frame count), which the encode points
+into <code>mbufIndices</code> frame by frame; the crop and the two previous-frame
+copies are plain arrays sharing one length, <code>iFrameLength</code>, at least one
+frame&rsquo;s bytes.</p>
+<p>The LZW string table is an <code>int[]</code> map (<code>GIFE_clsEncodeState.GIFE_aiStrings</code>).
+Its earlier form, a <code>Dictionary&lt;int, int&gt;</code>, stays in the state as
+<code>GIFE_dictStrings</code> so code naming it still compiles; the encoder neither reads
+nor fills it, and two functions convert between the forms, each emptying its
+destination first and allocating nothing:</p>
+<pre><code class="language-csharp">bool GIF_StringsFromDictionary(Dictionary&lt;int, int&gt; dictIn, int[] aiStrings, out string sReason);
+bool GIF_DictionaryFromStrings(int[] aiStrings, Dictionary&lt;int, int&gt; dictOut, out string sReason);
+</code></pre>
+<p>C# only (4.5): the C&rsquo;s string table is its <code>GIF_strctEntries</code> map alone.</p>
+<h3>16.12 JPEG decode</h3>
+<pre><code class="language-csharp">bool JPEG_TryMeasureDecode(byte[] arrData, int iOffset, int iLength,
+                           out int iWidth, out int iHeight, out int iChannels,
+                           out int iCoefficients, out int iDecoded,
+                           out int iPlaneBytes, out int iLineBytes, out string sReason);
+bool JPEG_TryDecodeInto(byte[] arrData, int iOffset, int iLength, IMG_clsBuffer imgIo,
+                        short[] arrCoefficients, byte[] arrDecoded, byte[] arrPlanes,
+                        byte[] arrLines, JPEGTS_clsTableStore tblsIo, out string sReason);
+JPEGTS_clsTableStore JPEGTS_clsTableStore.JPEGTS_Create();
+</code></pre>
+<pre><code class="language-c">int JPEG_TryMeasureDecode(IMG_strctBytes mbufData, int iOffset, int iLength,
+                          int *piWidthOut, int *piHeightOut, int *piChannelsOut,
+                          int *piCoefficientsOut, int *piDecodedOut,
+                          int *piPlaneBytesOut, int *piLineBytesOut, char sReason[]);
+int JPEG_TryDecodeInto(IMG_strctBytes mbufData, int iOffset, int iLength,
+                       IMG_strctBuffer *imgIo, IMG_strctShorts mbufCoefficients,
+                       IMG_strctBytes mbufDecoded, IMG_strctBytes mbufPlanes,
+                       IMG_strctBytes mbufLines, IMG_strctUShorts mbufFast,
+                       IMG_strctShorts mbufFastAc, IMG_strctInts mbufCodes,
+                       IMG_strctBytes mbufValues, IMG_strctBytes mbufSizes,
+                       char sReason[]);
+</code></pre>
+<p><code>JPEG_TryMeasureDecode</code> reads the frame header and gives the picture&rsquo;s shape
+(8-bit; 1 channel for grayscale, 3 otherwise) and four working sizes: the
+coefficients (every component&rsquo;s MCU-aligned blocks x 64, summed in frame
+order), one decoded byte per block slot, the planes (a byte per coefficient)
+and one expanded row per component (the width plus the resamplers&rsquo; slack).
+<code>JPEG_TryDecodeInto</code> decodes into the caller&rsquo;s picture of exactly that shape
+and the four buffers, each that size or longer (a reused buffer&rsquo;s slack is
+left alone). The file&rsquo;s quantisation and Huffman tables are built into the
+caller&rsquo;s tables object &ndash; made once by <code>JPEGTS_Create</code> and reused call after
+call &ndash; or, when <code>tblsIo</code> is null, into one the thread makes once; so a
+decode with reused buffers and object allocates only small records.
+<code>JPEG_TryDecode</code> is their cover. The table sizes are the <code>JPEG_DECODE_*</code>
+constants, the C library&rsquo;s values.</p>
+<p><strong>C:</strong> there is no tables object. The Huffman tables&rsquo; five large arrays are the
+caller&rsquo;s buffers &ndash; <code>mbufFast</code> and <code>mbufFastAc</code> (<code>JPEG_DECODE_FAST_ENTRIES</code>
+each), <code>mbufCodes</code> (<code>JPEG_DECODE_CODE_INTS</code>), <code>mbufValues</code>
+(<code>JPEG_DECODE_VALUE_BYTES</code>) and <code>mbufSizes</code> (<code>JPEG_DECODE_SIZE_BYTES</code>), each
+that many or more &ndash; and the quantisation rows, the table records and the
+headers sit on the function&rsquo;s stack, about 3.5 KB; nothing is allocated.</p>
+<p>The coefficient-level functions have store forms beside their old ones (which
+stay, converting to their jagged shape): <code>JPEG_TryDecodeScanBlocksInto</code>,
+<code>JPEG_TryReadLaterScansInto</code>, <code>JPEG_TryDecodeScanProgressiveInto</code> and
+<code>JPEG_TryDecodeProgressiveFrameInto</code>, each over <code>JPEGCS_clsCoefficientStore</code>
+runs (base indices into the caller&rsquo;s arrays). <code>JPEGPG_clsProgressiveState</code>
+gains <code>JPEGPG_arrStores</code> for the store form, and <code>JPEGRS_clsResamplerState</code>
+gains <code>JPEGRS_iLineBase</code> (0 for a row buffer of its own).</p>
+<p><strong>C:</strong> those four functions, under their own names (<code>JPEG_TryDecodeScanBlocks</code>,
+<code>JPEG_TryReadLaterScans</code>, <code>JPEG_TryDecodeScanProgressive</code>,
+<code>JPEG_TryDecodeProgressiveFrame</code>), take the coefficient stores
+(<code>JPEGCS_strctCoefficientStore</code>) themselves &ndash; there are no <code>...Into</code> names
+and no jagged forms &ndash; and the progressive state holds its stores as
+<code>JPEGPG_pStores</code> with <code>JPEGPG_iStoresLength</code>.</p>
+<h3>16.13 Decode any format</h3>
+<pre><code class="language-csharp">bool IMGDEC_TryMeasureDecodeAny(byte[] arrData, int iOffset, int iLength,
+                                out int iFormat, out int iWidth, out int iHeight,
+                                out int iChannels, out int iBits, out int iByteScratch,
+                                out int iShortScratch, out int iUShortScratch,
+                                out int iIntScratch, out string sReason);
+bool IMGDEC_TryDecodeAnyInto(byte[] arrData, int iOffset, int iLength, IMG_clsBuffer imgIo,
+                             byte[] arrByteScratch, short[] arrShortScratch,
+                             ushort[] arrUShortScratch, int[] aiIntScratch, out string sReason);
+</code></pre>
+<pre><code class="language-c">int IMGDEC_TryMeasureDecodeAny(IMG_strctBytes mbufData, int iOffset, int iLength,
+                               int *piFormatOut, int *piWidthOut, int *piHeightOut,
+                               int *piChannelsOut, int *piBitsPerSampleOut,
+                               int *piByteScratchOut, int *piShortScratchOut,
+                               int *piUShortScratchOut, int *piIntScratchOut, char sReason[]);
+int IMGDEC_TryDecodeAnyInto(IMG_strctBytes mbufData, int iOffset, int iLength,
+                            IMG_strctBuffer *imgIo, IMG_strctBytes mbufByteScratch,
+                            IMG_strctShorts mbufShortScratch,
+                            IMG_strctUShorts mbufUShortScratch,
+                            IMG_strctInts mbufIntScratch, char sReason[]);
+</code></pre>
+<p>The buffer form of <code>IMGDEC_TryDecodeAny</code> (7.4). The measure sniffs the file
+and gives its format, the picture&rsquo;s shape (a GIF&rsquo;s first frame is RGBA) and
+four scratch counts by element type &ndash; the C library&rsquo;s numbers, so one caller
+sizes its buffers alike for either library. The Into decodes into the
+caller&rsquo;s picture of exactly that shape through the codec&rsquo;s own buffer form,
+each scratch buffer that count or longer (its slack left alone) and one with a
+count of 0 allowed to be null; a refusal is the sniffer&rsquo;s, then &ldquo;dispatch
+scratch needs &hellip;&rdquo;, then the codec&rsquo;s own, in its words. A C# array cannot be
+carved from another, so each scratch buffer serves the largest piece of its
+element type (PNG&rsquo;s inflated scanlines and 16-bit staging, BMP&rsquo;s palette,
+GIF&rsquo;s disposal snapshot and prefix table, JPEG&rsquo;s planes and coefficients); the
+dispatch holds every other piece per thread, made once and grown only for a
+larger file &ndash; a PNG&rsquo;s workspace and an interlaced file&rsquo;s pass buffer among
+them, the dispatch decoding a PNG through <code>PNG_TryDecodeIntoWork</code> (16.3),
+so its decode allocates nothing the picture sizes &ndash; and a JPEG&rsquo;s tables
+are the codec&rsquo;s own per-thread object &ndash; so
+a thread decoding many images allocates only small records once it has met
+its largest (a PNG&rsquo;s palette table and chunk copies among them).
+A JPEG&rsquo;s unsigned short and int counts (the C&rsquo;s table arrays) go unused here.</p>
+<p><strong>C:</strong> every piece the codec&rsquo;s buffer form takes is carved from the four scratch
+buffers, from each one&rsquo;s start, in the order the measure sums them &ndash; a
+JPEG&rsquo;s table arrays among them &ndash; so nothing is held per thread.</p>
+<h3>16.14 Resampling</h3>
+<pre><code class="language-csharp">void RESAMP_AxisSizes(int iInSize, int iOutSize, int iFilter,
+                      out int iMaxCount, out int iRawCount);
+bool RESAMP_TryBuildAxisInto(int iInSize, int iOutSize, int iFilter,
+                             RSMPA_clsAxis axis, float[] arrRaw, out string sReason);
+void RESAMP_ResizeScratchSizes(int iInWidth, int iInHeight, int iChannels,
+                               int iNewWidth, int iNewHeight, int iFilter,
+                               out long lMiddleCount, out int iWideMax,
+                               out int iTallMax, out int iRawCount);
+bool RESAMP_TryResizeInto(IMG_clsBuffer imgIn, int iNewWidth, int iNewHeight,
+                          int iFilter, int iAlphaMode,
+                          RSMPA_clsAxis axisWide, RSMPA_clsAxis axisTall,
+                          float[] arrRaw, float[] arrMiddle,
+                          IMG_clsBuffer imgOut, out string sReason);
+</code></pre>
+<pre><code class="language-c">void RESAMP_AxisSizes(int iInSize, int iOutSize, int iFilter,
+                      int *piMaxCount, int *piRawCount);
+int RESAMP_TryBuildAxisInto(int iInSize, int iOutSize, int iFilter,
+                            RSMPA_strctAxis *axis, IMG_strctFloats mbufRaw, char sReason[]);
+void RESAMP_ResizeScratchSizes(int iInWidth, int iInHeight, int iChannels,
+                               int iNewWidth, int iNewHeight, int iFilter,
+                               int64_t *plMiddleCount, int *piWideMax,
+                               int *piTallMax, int *piRawCount);
+int RESAMP_TryResizeInto(const IMG_strctBuffer *imgIn, int iNewWidth, int iNewHeight,
+                         int iFilter, int iAlphaMode,
+                         RSMPA_strctAxis *axisWide, RSMPA_strctAxis *axisTall,
+                         IMG_strctFloats mbufRaw, IMG_strctFloats mbufMiddle,
+                         IMG_strctBuffer *imgOut, char sReason[]);
+</code></pre>
+<p>An axis record holds one direction&rsquo;s weight tables; <code>RESAMP_AxisSizes</code> says
+how large its tables must be for a given in / out size and filter, and
+<code>RESAMP_TryBuildAxisInto</code> fills it, <code>arrRaw</code> its working floats.
+<code>RESAMP_ResizeScratchSizes</code> sizes a whole resize: the intermediate floats
+between the two passes, each axis&rsquo;s largest table, and the raw working
+floats. <code>RESAMP_TryResizeInto</code> resizes into the caller&rsquo;s output picture
+(shape exact, array the size needed or larger) using the caller&rsquo;s two axis
+records and float buffers. The output is identical to <code>RESAMP_TryResize</code>&rsquo;s
+for the same input, filter and alpha mode.</p>
+<p><strong>C:</strong> an axis record&rsquo;s three vectors (<code>RSMPA_piFirst</code>, <code>RSMPA_piCount</code>,
+<code>RSMPA_pfWeights</code>) and their extents are the caller&rsquo;s, pointed at its own
+storage before the call; <code>RESAMP_TryBuildAxisInto</code> sets the sizes and fills
+the contents, leaving the vectors, extents and owner flags as they are.</p>
+<h3>16.15 A renderer&rsquo;s loop, in outline</h3>
+<pre><code class="language-csharp">/* Made once, grown when an image needs more, never shrunk. */
+if (!PNG_clsCodec.PNG_TryMeasureDecode(arrFile, 0, arrFile.Length, out iW, out iH,
+                                       out iCh, out iBits, out iIdat, out iRaw,
+                                       out iStage, out sReason))
+{
+    return(false);
+}
+
+/* ... grow arrIdat, arrRaw, arrStage8 / arrStage16 and imgNative as needed ... */
+
+if (!PNG_clsCodec.PNG_TryDecodeInto(arrFile, 0, arrFile.Length, arrIdat, arrRaw,
+                                    arrStage8, arrStage16, imgNative, out sReason))
+{
+    return(false);
+}
+
+/* Then, per output size: RESAMP_ResizeScratchSizes, grow, RESAMP_TryResizeInto, */
+/* PNG_TryEncodeSizes, grow, PNG_TryEncodeInto -- the file is arrFile[0..iLen).  */
+</code></pre>
+</body>
+</html>
